@@ -102,14 +102,16 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         </div>
       </div>
 
-      {/* 2줄: 핵심 상태 칩 스트립 */}
+      {/* 2줄: 핵심 상태 칩 스트립 (공식 아이콘 적용) */}
       <div className="hud-chip-strip">
         <span className="status-chip chip-fear">
-          😱 Lv.{state.terrorLevel} ({state.fearPool}/{state.fearPoolMax})
+          <img src="./assets/icons/fear.png" alt="공포" className="chip-icon" />
+          Lv.{state.terrorLevel} ({state.fearPool}/{state.fearPoolMax})
           {state.earnedFearCards.length > 0 && ` · 카드${state.earnedFearCards.length}`}
         </span>
         <span className={`status-chip ${state.isBlightedIsland ? 'chip-danger' : 'chip-safe'}`}>
-          {state.isBlightedIsland ? '☢️ 황폐섬' : '🌱 건강섬'} {state.blightPool}
+          <img src="./assets/icons/blight.png" alt="황폐" className="chip-icon" />
+          {state.isBlightedIsland ? '황폐섬' : '건강섬'} {state.blightPool}
         </span>
         <span className={`status-chip ${state.phase === 'invader_ravage' ? 'chip-hot' : ''}`}>
           🔥약탈: {shortInvLabel(state.ravageSlot?.label)}
@@ -128,29 +130,42 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         </button>
       </div>
 
-      {/* 접이식 상세 정보 */}
+      {/* 접이식 상세 정보 (실물 역병 카드 포함) */}
       {showDetails && (
         <div className="hud-details-drawer">
-          <div>
-            <strong>🏆 승리 조건 (공포 Lv.{state.terrorLevel}):</strong> {victoryRuleText} · 공포 덱{' '}
-            {state.fearDeck.length}장 남음 (대기 {state.earnedFearCards.length}장)
-          </div>
-          <div>
-            <strong>{state.isBlightedIsland ? '☢️ 역병 카드' : '🌱 역병 카드'}:</strong>{' '}
-            {state.blightCard.name} —{' '}
-            {state.isBlightedIsland
-              ? state.blightCard.blightedEffectDescription
-              : '건강한 섬 황폐 소진 시 뒤집히며 매 턴 패널티가 적용됩니다.'}
-          </div>
-          <div>
-            <strong>📦 덱 잔여:</strong> 침략자 덱 {state.invaderDeck.length}장
-            {state.useBranchAndClaw ? ` · 사건 덱 ${state.eventDeck.length}장` : ' · 기본판 모드'}
-            {state.boardIds.length > 1 ? ' · 보드 A + B (투핸드)' : ` · 보드 ${state.boardId}`}
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <img
+              src={state.blightCard.image}
+              alt={state.blightCard.name}
+              style={{
+                width: '74px',
+                borderRadius: '6px',
+                border: '1px solid rgba(148,163,184,0.3)',
+              }}
+            />
+            <div style={{ flex: 1, minWidth: '200px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div>
+                <strong>🏆 승리 조건 (공포 Lv.{state.terrorLevel}):</strong> {victoryRuleText} · 공포 덱{' '}
+                {state.fearDeck.length}장 남음 (대기 {state.earnedFearCards.length}장)
+              </div>
+              <div>
+                <strong>{state.isBlightedIsland ? '☢️ 역병 카드' : '🌱 역병 카드'}:</strong>{' '}
+                {state.blightCard.name} —{' '}
+                {state.isBlightedIsland
+                  ? state.blightCard.blightedEffectDescription
+                  : '건강한 섬 황폐 소진 시 뒤집히며 매 턴 패널티가 적용됩니다.'}
+              </div>
+              <div>
+                <strong>📦 덱 잔여:</strong> 침략자 덱 {state.invaderDeck.length}장
+                {state.useBranchAndClaw ? ` · 사건 덱 ${state.eventDeck.length}장` : ' · 기본판 모드'}
+                {state.boardIds.length > 1 ? ' · 보드 A + B (투핸드)' : ` · 보드 ${state.boardId}`}
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* 3줄: 정령 스위처 / 자원 요약 바 */}
+      {/* 3줄: 정령 스위처 (실제 정령 초상화 적용) */}
       <div className="spirit-switcher-bar">
         {state.spirits.map((sp, idx) => {
           const def = SPIRITS[sp.id];
@@ -174,9 +189,10 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
                 borderColor: isActive ? def.themeColor : undefined,
               }}
             >
-              <span
-                className="spirit-dot"
-                style={{ backgroundColor: def.themeColor }}
+              <img
+                src={def.portraitImage}
+                alt={def.name}
+                style={{ width: '22px', height: '22px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
               />
               <span className="spirit-switch-name">
                 {state.spirits.length > 1 ? `${idx + 1}. ` : ''}

@@ -188,17 +188,18 @@ test('투핸드(2정령): 2보드 맞물림 인접 및 2인 스케일링 셋업 
   assert.equal(state.fearPoolMax, 8, '2인 공포 풀은 8');
   assert.equal(state.blightPool, 5, '2인 건강한 섬 황폐 풀은 2*2+1=5');
 
-  // 맞물림 인접 확인 (A6 <-> B8, B7 / A7 <-> B7, B5)
+  // 맞물림 인접 확인 (A7·A8 <-> B7·B8)
   const a6 = state.lands.find((l) => l.shortLabel === 'A6')!;
   const a7 = state.lands.find((l) => l.shortLabel === 'A7')!;
+  const a8 = state.lands.find((l) => l.shortLabel === 'A8')!;
   const b5 = state.lands.find((l) => l.shortLabel === 'B5')!;
   const b7 = state.lands.find((l) => l.shortLabel === 'B7')!;
   const b8 = state.lands.find((l) => l.shortLabel === 'B8')!;
 
-  assert.ok(a6.adjacentIds.includes(b8.id) && b8.adjacentIds.includes(a6.id));
-  assert.ok(a6.adjacentIds.includes(b7.id) && b7.adjacentIds.includes(a6.id));
+  assert.ok(a8.adjacentIds.includes(b7.id) && b7.adjacentIds.includes(a8.id));
   assert.ok(a7.adjacentIds.includes(b7.id) && b7.adjacentIds.includes(a7.id));
-  assert.ok(a7.adjacentIds.includes(b5.id) && b5.adjacentIds.includes(a7.id));
+  assert.ok(a7.adjacentIds.includes(b8.id) && b8.adjacentIds.includes(a7.id));
+  assert.ok(a8.adjacentIds.includes(b8.id) && b8.adjacentIds.includes(a8.id));
 
   // 초기 현신 분리 확인 (바위: 보드 A A6/A5, 번개: 보드 B B5)
   assert.equal(getSpiritPresence(a6, 'earth'), 2);

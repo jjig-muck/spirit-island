@@ -1,9 +1,10 @@
 import React from 'react';
 import { POWER_CARDS } from '../data/cards';
-import { ELEMENT_META, SPIRITS } from '../data/spirits';
+import { SPIRITS } from '../data/spirits';
 import { countPiecesOnLand } from '../engine/gameEngine';
 import { formatLandRef } from '../engine/helpers';
 import type { GameState, PieceGroupType } from '../types/game';
+import { PowerCardTile } from './PowerCardTile';
 
 interface InteractionPanelProps {
   state: GameState;
@@ -120,27 +121,21 @@ export const InteractionPanel: React.FC<InteractionPanelProps> = ({
         <div className="interaction-title">
           ✨ {interaction.deckType === 'minor' ? '보조 능력' : '주요 능력'} 4장 중 1장 선택
         </div>
-        <div className="draft-cards-grid">
+        <div className="real-cards-grid" style={{ marginTop: '8px' }}>
           {interaction.offeredCards.map((c) => (
-            <button
+            <PowerCardTile
               key={c.id}
-              onClick={() => onPickDraftCard(c.id)}
-              className="draft-card-btn"
-            >
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#fde047' }}>
-                {c.speed === 'fast' ? '🕊️' : '🐢'} {c.name} (비용 {c.cost})
-              </div>
-              <div style={{ fontSize: '11px', color: '#94a3b8', margin: '3px 0' }}>
-                {c.elements.map((e) => ELEMENT_META[e].symbol).join(' ')} · 사거리{' '}
-                {c.targetCondition.range < 0 ? '자신' : c.targetCondition.range}
-              </div>
-              <div style={{ fontSize: '12px', color: '#e2e8f0' }}>{c.description}</div>
-              {c.threshold && (
-                <div style={{ fontSize: '11px', color: '#f9a8d4', marginTop: '4px' }}>
-                  ✦ {c.threshold.description}
-                </div>
-              )}
-            </button>
+              card={c}
+              footer={
+                <button
+                  onClick={() => onPickDraftCard(c.id)}
+                  className="choice-btn active"
+                  style={{ width: '100%' }}
+                >
+                  이 카드 선택하기
+                </button>
+              }
+            />
           ))}
         </div>
       </div>
@@ -373,66 +368,75 @@ export const InteractionPanel: React.FC<InteractionPanelProps> = ({
     );
   }
 
-  // 9. 가지와 발톱 사건 카드 해결
+  // 9. 가지와 발톱 사건 카드 해결 (실물 사건 카드 이미지 포함)
   if (interaction.type === 'resolve_event_card') {
     const { eventCard, step } = interaction;
     return (
       <div className="interaction-card border-orange">
-        <div className="interaction-title">🌿 사건 카드: {eventCard.name}</div>
-        <div className="interaction-sub" style={{ color: '#fed7aa' }}>
-          {eventCard.topDescription}
-        </div>
-
-        {step === 'choice' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#fde047' }}>
-              1단계: 선택지를 고르세요
+        <div className="event-layout-row">
+          <img
+            src={eventCard.image}
+            alt={eventCard.name}
+            className="event-card-img"
+          />
+          <div style={{ flex: 1, minWidth: '220px' }}>
+            <div className="interaction-title">🌿 사건 카드: {eventCard.name}</div>
+            <div className="interaction-sub" style={{ color: '#fed7aa' }}>
+              {eventCard.topDescription}
             </div>
-            {eventCard.choices.map((c) => {
-              const ok = c.canAfford(state);
-              return (
-                <button
-                  key={c.id}
-                  disabled={!ok}
-                  onClick={() => onResolveEventChoice(c.id)}
-                  className={`choice-btn ${ok ? 'active' : ''}`}
-                  style={{ textAlign: 'left' }}
-                >
-                  <strong>{c.label}</strong>{' '}
-                  <span style={{ color: '#cbd5e1', fontWeight: 400 }}>({c.costDescription})</span>
+
+            {step === 'choice' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '8px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#fde047' }}>
+                  1단계: 선택지를 고르세요
+                </div>
+                {eventCard.choices.map((c) => {
+                  const ok = c.canAfford(state);
+                  return (
+                    <button
+                      key={c.id}
+                      disabled={!ok}
+                      onClick={() => onResolveEventChoice(c.id)}
+                      className={`choice-btn ${ok ? 'active' : ''}`}
+                      style={{ textAlign: 'left' }}
+                    >
+                      <strong>{c.label}</strong>{' '}
+                      <span style={{ color: '#cbd5e1', fontWeight: 400 }}>({c.costDescription})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {step === 'token' && (
+              <div style={{ marginTop: '8px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#fde047', marginBottom: '4px' }}>
+                  2단계: 토큰 사건
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#f1f5f9', marginBottom: '8px' }}>
+                  {eventCard.tokenEffectDescription}
+                </div>
+                <button onClick={onAdvanceEventStep} className="choice-btn active">
+                  토큰 효과 적용 → 다한 사건
                 </button>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            )}
 
-        {step === 'token' && (
-          <div style={{ marginTop: '6px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#fde047', marginBottom: '4px' }}>
-              2단계: 토큰 사건
-            </div>
-            <div style={{ fontSize: '12.5px', color: '#f1f5f9', marginBottom: '8px' }}>
-              {eventCard.tokenEffectDescription}
-            </div>
-            <button onClick={onAdvanceEventStep} className="choice-btn active">
-              토큰 효과 적용 → 다한 사건
-            </button>
+            {step === 'dahan' && (
+              <div style={{ marginTop: '8px' }}>
+                <div style={{ fontSize: '12px', fontWeight: 700, color: '#fde047', marginBottom: '4px' }}>
+                  3단계: 다한 사건
+                </div>
+                <div style={{ fontSize: '12.5px', color: '#f1f5f9', marginBottom: '8px' }}>
+                  {eventCard.dahanEffectDescription}
+                </div>
+                <button onClick={onAdvanceEventStep} className="choice-btn active">
+                  다한 효과 적용 → 다음 단계
+                </button>
+              </div>
+            )}
           </div>
-        )}
-
-        {step === 'dahan' && (
-          <div style={{ marginTop: '6px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#fde047', marginBottom: '4px' }}>
-              3단계: 다한 사건
-            </div>
-            <div style={{ fontSize: '12.5px', color: '#f1f5f9', marginBottom: '8px' }}>
-              {eventCard.dahanEffectDescription}
-            </div>
-            <button onClick={onAdvanceEventStep} className="choice-btn active">
-              다한 효과 적용 → 다음 단계
-            </button>
-          </div>
-        )}
+        </div>
       </div>
     );
   }

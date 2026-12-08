@@ -45,7 +45,7 @@ import {
 } from './engine/gameEngine';
 import type { BoardId, GameState, SpiritId } from './types/game';
 
-type MobileTab = 'map' | 'cards' | 'info';
+type MobileTab = 'map' | 'spirit' | 'cards';
 
 export function App() {
   // 시작 설정 상태
@@ -172,7 +172,14 @@ export function App() {
                       className={`mode-btn ${active ? 'active' : ''}`}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                        <strong style={{ fontSize: '13.5px', color: '#fde047' }}>{sp.name}</strong>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <img
+                            src={sp.portraitImage}
+                            alt={sp.name}
+                            style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }}
+                          />
+                          <strong style={{ fontSize: '13.5px', color: '#fde047' }}>{sp.name}</strong>
+                        </div>
                         <span
                           style={{
                             fontSize: '10.5px',
@@ -186,7 +193,12 @@ export function App() {
                           {sp.source}
                         </span>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '2px' }}>
+                      <img
+                        src={sp.panelImage}
+                        alt={`${sp.name} 보드`}
+                        className="setup-spirit-thumb"
+                      />
+                      <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
                         난이도: {sp.complexity} {sid === 'earth' && '· 입문 추천'}
                       </div>
                       <div style={{ fontSize: '11.5px', color: '#e2e8f0', marginTop: '5px' }}>
@@ -239,9 +251,16 @@ export function App() {
                           disabled={setupSpirit2 === sid}
                           onClick={() => setSetupSpirit1(sid)}
                           className={`choice-btn ${setupSpirit1 === sid ? 'active' : ''}`}
-                          style={{ textAlign: 'left' }}
+                          style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}
                         >
-                          {sp.name} <span style={{ color: '#94a3b8', fontSize: '11px' }}>({sp.source})</span>
+                          <img
+                            src={sp.portraitImage}
+                            alt={sp.name}
+                            style={{ width: '24px', height: '24px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
+                          />
+                          <span>
+                            {sp.name} <span style={{ color: '#94a3b8', fontSize: '11px' }}>({sp.source})</span>
+                          </span>
                         </button>
                       );
                     })}
@@ -261,9 +280,16 @@ export function App() {
                           disabled={setupSpirit1 === sid}
                           onClick={() => setSetupSpirit2(sid)}
                           className={`choice-btn ${setupSpirit2 === sid ? 'active' : ''}`}
-                          style={{ textAlign: 'left' }}
+                          style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}
                         >
-                          {sp.name} <span style={{ color: '#94a3b8', fontSize: '11px' }}>({sp.source})</span>
+                          <img
+                            src={sp.portraitImage}
+                            alt={sp.name}
+                            style={{ width: '24px', height: '24px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
+                          />
+                          <span>
+                            {sp.name} <span style={{ color: '#94a3b8', fontSize: '11px' }}>({sp.source})</span>
+                          </span>
                         </button>
                       );
                     })}
@@ -478,22 +504,22 @@ export function App() {
           onClick={() => setMobileTab('map')}
           className={`mobile-nav-btn ${mobileTab === 'map' ? 'active' : ''}`}
         >
-          🗺️ 섬 지도
+          🗺️ 섬 보드
+        </button>
+        <button
+          onClick={() => setMobileTab('spirit')}
+          className={`mobile-nav-btn ${mobileTab === 'spirit' ? 'active' : ''}`}
+        >
+          🖼️ 정령 보드
         </button>
         <button
           onClick={() => setMobileTab('cards')}
           className={`mobile-nav-btn ${mobileTab === 'cards' ? 'active' : ''}`}
         >
-          🃏 카드·능력
+          🃏 카드·기록
           {totalPendingPowers > 0 && (
             <span className="badge-mini badge-info">{totalPendingPowers}</span>
           )}
-        </button>
-        <button
-          onClick={() => setMobileTab('info')}
-          className={`mobile-nav-btn ${mobileTab === 'info' ? 'active' : ''}`}
-        >
-          📊 트랙·기록
         </button>
       </nav>
 

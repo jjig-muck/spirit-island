@@ -166,13 +166,24 @@ export const ActionBanner: React.FC<ActionBannerProps> = ({
         </div>
       )}
 
-      {/* 공포 카드 효과 미리보기 (invader_fear 단계일 때만) */}
+      {/* 공포 카드 효과 미리보기 (invader_fear 단계일 때 실물 공포 카드 이미지 포함) */}
       {state.phase === 'invader_fear' && state.earnedFearCards[0] && (
-        <div className="fear-preview-strip">
-          <strong>😱 {state.earnedFearCards[0].name} (레벨 {state.terrorLevel}):</strong>{' '}
-          {state.terrorLevel === 1 && state.earnedFearCards[0].level1}
-          {state.terrorLevel === 2 && state.earnedFearCards[0].level2}
-          {state.terrorLevel === 3 && state.earnedFearCards[0].level3}
+        <div className="fear-preview-strip" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+          <img
+            src={state.earnedFearCards[0].image}
+            alt={state.earnedFearCards[0].name}
+            style={{ width: '68px', borderRadius: '6px', border: '1px solid #c084fc', flexShrink: 0 }}
+          />
+          <div>
+            <div>
+              <strong>😱 {state.earnedFearCards[0].name} (공포 레벨 {state.terrorLevel})</strong>
+            </div>
+            <div style={{ marginTop: '3px' }}>
+              {state.terrorLevel === 1 && state.earnedFearCards[0].level1}
+              {state.terrorLevel === 2 && state.earnedFearCards[0].level2}
+              {state.terrorLevel === 3 && state.earnedFearCards[0].level3}
+            </div>
+          </div>
         </div>
       )}
 

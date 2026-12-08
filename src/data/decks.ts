@@ -165,6 +165,7 @@ export function destroyTopInvader(land: LandState, prefer: 'explorer' | 'town' |
 export const FEAR_CARDS: FearCard[] = [
   {
     id: 'fear_dahan_threaten',
+    image: './assets/cards/fears/fear_dahan_threaten.webp',
     name: '다한의 위협',
     englishName: 'Dahan Threaten',
     level1: '다한이 있는 구역 1곳에서 방어 2를 얻습니다.',
@@ -186,6 +187,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_frightful_storms',
+    image: './assets/cards/fears/fear_frightful_storms.webp',
     name: '끔찍한 폭풍',
     englishName: 'Frightful Storms',
     level1: '해안 구역 1곳의 탐험가 1명을 파괴합니다.',
@@ -211,6 +213,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_avoid_approach',
+    image: './assets/cards/fears/fear_avoid_approach.webp',
     name: '접근을 꺼리다',
     englishName: 'Avoid the Dahan',
     level1: '다한이 2명 이상 있는 구역 1곳에서 이번 턴 약탈 피해를 2 줄입니다(방어 2).',
@@ -239,6 +242,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_emigration',
+    image: './assets/cards/fears/fear_emigration.webp',
     name: '본국으로 도주',
     englishName: 'Emigration Accelerates',
     level1: '약탈 예정이 아닌 구역의 탐험가 1명을 파괴합니다.',
@@ -271,6 +275,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_screeching_beasts',
+    image: './assets/cards/fears/fear_screeching_beasts.webp',
     name: '울부짖는 짐승들',
     englishName: 'Beasts Attack',
     level1: '야수 토큰이 있는 구역 1곳에서 탐험가 1명을 파괴합니다.',
@@ -300,6 +305,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_strife_ranks',
+    image: './assets/cards/fears/fear_strife_ranks.webp',
     name: '대열 속의 분열',
     englishName: 'Discord Among the Ranks',
     level1: '건물이 있는 구역 1곳에 투쟁(Strife) 1개를 추가합니다.',
@@ -333,6 +339,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_isolation',
+    image: './assets/cards/fears/fear_isolation.webp',
     name: '공포 속의 고립',
     englishName: 'Panic in the Outposts',
     level1: '탐험가만 있는 구역 1곳의 탐험가를 모두 파괴합니다.',
@@ -358,6 +365,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_disease_spreads',
+    image: './assets/cards/fears/fear_disease_spreads.webp',
     name: '전염병의 공포',
     englishName: 'Quarantine and Panic',
     level1: '질병 토큰이 있는 구역 1곳의 건설을 건너뜁니다(질병 제거 안 함).',
@@ -392,6 +400,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_overgrowth',
+    image: './assets/cards/fears/fear_overgrowth.webp',
     name: '길 잃은 정찰대',
     englishName: 'Lost in the Wilds',
     level1: '덤불 토큰이 있는 구역 1곳의 탐험가 1명을 파괴합니다.',
@@ -424,6 +433,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_belief_takes_root',
+    image: './assets/cards/fears/fear_belief_takes_root.webp',
     name: '뿌리내리는 경외감',
     englishName: 'Belief Takes Root',
     level1: '성지 구역에서 방어 2를 얻습니다.',
@@ -460,6 +470,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_trade_suffers',
+    image: './assets/cards/fears/fear_trade_suffers.webp',
     name: '교역로의 붕괴',
     englishName: 'Trade Suffers',
     level1: '해안 구역 1곳의 도시 또는 마을에 피해 1을 줍니다(방어 1).',
@@ -488,6 +499,7 @@ export const FEAR_CARDS: FearCard[] = [
   },
   {
     id: 'fear_dahan_raid',
+    image: './assets/cards/fears/fear_dahan_raid.webp',
     name: '다한의 기습',
     englishName: 'Dahan Raid',
     level1: '다한이 2명 이상 있는 구역 1곳에서 탐험가 1명을 파괴합니다.',
@@ -522,6 +534,7 @@ export const FEAR_CARDS: FearCard[] = [
 export const EVENT_CARDS: EventCard[] = [
   {
     id: 'event_rising_interest',
+    image: './assets/cards/events/event_rising_interest.webp',
     name: '섬에 대한 관심 고조',
     englishName: 'Rising Interest in the Island',
     topDescription: '침략자들이 섬의 자원을 노리고 몰려옵니다. 에너지나 원소로 막아내거나 침략자의 확장을 허용해야 합니다.',
@@ -576,6 +589,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_new_species',
+    image: './assets/cards/events/event_new_species.webp',
     name: '신종 생물의 발견',
     englishName: 'New Species Spread',
     topDescription: '섬 깊은 곳에서 낯설고 사나운 야생이 깨어납니다.',
@@ -630,6 +644,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_outpaced',
+    image: './assets/cards/events/event_outpaced.webp',
     name: '거세지는 약탈의 물결',
     englishName: 'Outpaced by the Invaders',
     topDescription: '침략자들의 병참선이 길어지고 있습니다.',
@@ -702,6 +717,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_years_of_little_rain',
+    image: './assets/cards/events/event_years_of_little_rain.webp',
     name: '가뭄의 해',
     englishName: 'Years of Little Rain',
     topDescription: '비가 내리지 않아 메마른 땅에 불씨가 번집니다.',
@@ -753,6 +769,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_war_touches_shores',
+    image: './assets/cards/events/event_war_touches_shores.webp',
     name: '해안에 닿은 전쟁의 그림자',
     englishName: "War Touches the Island's Shores",
     topDescription: '외부 대륙의 전운이 침략자들을 난폭하게 만듭니다.',
@@ -801,6 +818,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_farmers_seek_dahan',
+    image: './assets/cards/events/event_farmers_seek_dahan.webp',
     name: '다한의 도움을 청하는 개척민',
     englishName: 'Farmers Seek the Dahan for Aid',
     topDescription: '고립된 개척지 주민들이 다한에게 평화를 청합니다.',
@@ -857,6 +875,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_heavy_fog',
+    image: './assets/cards/events/event_heavy_fog.webp',
     name: '짙은 안개가 섬을 감싸다',
     englishName: 'Heavy Fog',
     topDescription: '시야를 가리는 짙은 해무가 섬 전체를 뒤덮습니다.',
@@ -905,6 +924,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_foreign_dignitaries',
+    image: './assets/cards/events/event_foreign_dignitaries.webp',
     name: '이방인 고위 사절단 방문',
     englishName: 'Foreign Dignitaries',
     topDescription: '본국에서 파견된 사절단이 섬의 개척 현황을 시찰합니다.',
@@ -956,6 +976,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_sacred_sites_flourish',
+    image: './assets/cards/events/event_sacred_sites_flourish.webp',
     name: '성지의 영적 개화',
     englishName: 'Sacred Sites Under Threat',
     topDescription: '정령의 힘이 모인 성지 주변으로 마력이 공명합니다.',
@@ -1012,6 +1033,7 @@ export const EVENT_CARDS: EventCard[] = [
   },
   {
     id: 'event_temporary_truce',
+    image: './assets/cards/events/event_temporary_truce.webp',
     name: '일시적 휴전과 배신',
     englishName: 'Temporary Truce',
     topDescription: '침략자들 사이에 불신과 균열이 싹틉니다.',
@@ -1067,6 +1089,7 @@ export const EVENT_CARDS: EventCard[] = [
 export const BLIGHT_CARDS: BlightCard[] = [
   {
     id: 'blight_back_against_wall',
+    image: './assets/cards/blights/blight_back_against_wall.webp',
     name: '벼랑 끝의 저항',
     englishName: 'Back Against the Wall',
     blightPerPlayerOnFlip: 5,
@@ -1092,6 +1115,7 @@ export const BLIGHT_CARDS: BlightCard[] = [
   },
   {
     id: 'blight_downward_spiral',
+    image: './assets/cards/blights/blight_downward_spiral.webp',
     name: '하강 나선',
     englishName: 'Downward Spiral',
     blightPerPlayerOnFlip: 5,
@@ -1111,6 +1135,7 @@ export const BLIGHT_CARDS: BlightCard[] = [
   },
   {
     id: 'blight_memory_fades',
+    image: './assets/cards/blights/blight_memory_fades.webp',
     name: '희미해지는 기억',
     englishName: 'Memory Fades to Dust',
     blightPerPlayerOnFlip: 4,

@@ -4,6 +4,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // ================= 바위의 생명력 고유 카드 =================
   earth_draw_fruitful: {
     id: 'earth_draw_fruitful',
+    image: './assets/cards/powers/earth_draw_fruitful.webp',
     name: '풍요로운 대지의 부름',
     englishName: 'Draw of the Fruitful Earth',
     category: 'unique',
@@ -20,6 +21,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   earth_guard_healing: {
     id: 'earth_guard_healing',
+    image: './assets/cards/powers/earth_guard_healing.webp',
     name: '치유의 땅 수호',
     englishName: 'Guard the Healing Land',
     category: 'unique',
@@ -36,6 +38,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   earth_perfect_stillness: {
     id: 'earth_perfect_stillness',
+    image: './assets/cards/powers/earth_perfect_stillness.webp',
     name: '완전한 고요의 해',
     englishName: 'A Year of Perfect Stillness',
     category: 'unique',
@@ -49,6 +52,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   earth_rituals_destruction: {
     id: 'earth_rituals_destruction',
+    image: './assets/cards/powers/earth_rituals_destruction.webp',
     name: '파괴의 의식',
     englishName: 'Rituals of Destruction',
     category: 'unique',
@@ -74,6 +78,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // ================= 번개의 신속한 일격 고유 카드 =================
   lightning_shatter_homesteads: {
     id: 'lightning_shatter_homesteads',
+    image: './assets/cards/powers/lightning_shatter_homesteads.webp',
     name: '거주지 산산조각',
     englishName: 'Shatter Homesteads',
     category: 'unique',
@@ -90,6 +95,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   lightning_raging_storm: {
     id: 'lightning_raging_storm',
+    image: './assets/cards/powers/lightning_raging_storm.webp',
     name: '맹렬한 폭풍',
     englishName: 'Raging Storm',
     category: 'unique',
@@ -103,6 +109,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   lightning_boon: {
     id: 'lightning_boon',
+    image: './assets/cards/powers/lightning_boon.webp',
     name: '번개의 은총',
     englishName: "Lightning's Boon",
     category: 'unique',
@@ -115,6 +122,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   lightning_harbingers: {
     id: 'lightning_harbingers',
+    image: './assets/cards/powers/lightning_harbingers.webp',
     name: '천둥의 사자들',
     englishName: 'Harbingers of the Lightning',
     category: 'unique',
@@ -132,6 +140,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // ================= 강물의 쇄도 고유 카드 =================
   river_bounty: {
     id: 'river_bounty',
+    image: './assets/cards/powers/river_bounty.webp',
     name: '강의 은혜',
     englishName: "River's Bounty",
     category: 'unique',
@@ -154,6 +163,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   river_wash_away: {
     id: 'river_wash_away',
+    image: './assets/cards/powers/river_wash_away.webp',
     name: '씻어내기',
     englishName: 'Wash Away',
     category: 'unique',
@@ -167,6 +177,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   river_flash_floods: {
     id: 'river_flash_floods',
+    image: './assets/cards/powers/river_flash_floods.webp',
     name: '급류',
     englishName: 'Flash Floods',
     category: 'unique',
@@ -182,6 +193,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   river_boon_vigor: {
     id: 'river_boon_vigor',
+    image: './assets/cards/powers/river_boon_vigor.webp',
     name: '활력의 은총',
     englishName: 'Boon of Vigor',
     category: 'unique',
@@ -196,6 +208,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // ================= 사나운 송곳니가 덤불에 숨어 고유 카드 (가지와 발톱) =================
   fangs_teeth_gleam: {
     id: 'fangs_teeth_gleam',
+    image: './assets/cards/powers/fangs_teeth_gleam.webp',
     name: '어둠 속에서 빛나는 이빨',
     englishName: 'Teeth Gleam from Darkness',
     category: 'unique',
@@ -212,6 +225,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   fangs_prey_builders: {
     id: 'fangs_prey_builders',
+    image: './assets/cards/powers/fangs_prey_builders.webp',
     name: '건설자 사냥',
     englishName: 'Prey on the Builders',
     category: 'unique',
@@ -227,6 +241,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   fangs_too_near_jungle: {
     id: 'fangs_too_near_jungle',
+    image: './assets/cards/powers/fangs_too_near_jungle.webp',
     name: '정글에 너무 가까이',
     englishName: 'Too Near the Jungle',
     category: 'unique',
@@ -243,6 +258,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   fangs_terrifying_chase: {
     id: 'fangs_terrifying_chase',
+    image: './assets/cards/powers/fangs_terrifying_chase.webp',
     name: '공포의 추격',
     englishName: 'Terrifying Chase',
     category: 'unique',
@@ -260,6 +276,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // ================= 보조 능력 카드 (Minor Powers) =================
   minor_sap_strength: {
     id: 'minor_sap_strength',
+    image: './assets/cards/powers/minor_sap_strength.webp',
     name: '부패하는 다중의 힘 약화',
     englishName: 'Sap the Strength of Multitudes',
     category: 'minor',
@@ -272,6 +289,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_natures_resilience: {
     id: 'minor_natures_resilience',
+    image: './assets/cards/powers/minor_natures_resilience.webp',
     name: '자연의 회복력',
     englishName: "Nature's Resilience",
     category: 'minor',
@@ -284,6 +302,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_call_isolation: {
     id: 'minor_call_isolation',
+    image: './assets/cards/powers/minor_call_isolation.webp',
     name: '고립의 부름',
     englishName: 'Call to Isolation',
     category: 'minor',
@@ -299,6 +318,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_delusions_danger: {
     id: 'minor_delusions_danger',
+    image: './assets/cards/powers/minor_delusions_danger.webp',
     name: '위험한 환각',
     englishName: 'Delusions of Danger',
     category: 'minor',
@@ -314,6 +334,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_drift_slumber: {
     id: 'minor_drift_slumber',
+    image: './assets/cards/powers/minor_drift_slumber.webp',
     name: '나른한 선잠',
     englishName: 'Drift Down into Slumber',
     category: 'minor',
@@ -326,6 +347,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_drought: {
     id: 'minor_drought',
+    image: './assets/cards/powers/minor_drought.webp',
     name: '가뭄',
     englishName: 'Drought',
     category: 'minor',
@@ -341,6 +363,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_enticing_splendor: {
     id: 'minor_enticing_splendor',
+    image: './assets/cards/powers/minor_enticing_splendor.webp',
     name: '매혹적인 장관',
     englishName: 'Enticing Splendor',
     category: 'minor',
@@ -356,6 +379,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_elusive_ambushes: {
     id: 'minor_elusive_ambushes',
+    image: './assets/cards/powers/minor_elusive_ambushes.webp',
     name: '신출귀몰한 매복',
     englishName: 'Elusive Ambushes',
     category: 'minor',
@@ -371,6 +395,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_rain_blood: {
     id: 'minor_rain_blood',
+    image: './assets/cards/powers/minor_rain_blood.webp',
     name: '피의 비',
     englishName: 'Rain of Blood',
     category: 'minor',
@@ -383,6 +408,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_devouring_ants: {
     id: 'minor_devouring_ants',
+    image: './assets/cards/powers/minor_devouring_ants.webp',
     name: '식인 개미 떼',
     englishName: 'Devouring Ants',
     category: 'minor',
@@ -399,6 +425,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // 가지와 발톱 보조 능력 카드들
   minor_gold_disease: {
     id: 'minor_gold_disease',
+    image: './assets/cards/powers/minor_gold_disease.webp',
     name: '황금과 역병',
     englishName: 'Gold and Disease',
     category: 'minor',
@@ -415,6 +442,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_overgrow_wilds: {
     id: 'minor_overgrow_wilds',
+    image: './assets/cards/powers/minor_overgrow_wilds.webp',
     name: '무성한 덤불 확산',
     englishName: 'Overgrow in a Night',
     category: 'minor',
@@ -431,6 +459,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_call_bloodshed: {
     id: 'minor_call_bloodshed',
+    image: './assets/cards/powers/minor_call_bloodshed.webp',
     name: '내분의 부름',
     englishName: 'Call to Bloodshed',
     category: 'minor',
@@ -446,6 +475,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_razor_sharp: {
     id: 'minor_razor_sharp',
+    image: './assets/cards/powers/minor_razor_sharp.webp',
     name: '면도날 같은 덤불',
     englishName: 'Razor-Sharp Undergrowth',
     category: 'minor',
@@ -461,6 +491,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_flesh_rot: {
     id: 'minor_flesh_rot',
+    image: './assets/cards/powers/minor_flesh_rot.webp',
     name: '피부 궤양과 열병',
     englishName: 'Fleshrot Fever',
     category: 'minor',
@@ -477,6 +508,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_prowling_panthers: {
     id: 'minor_prowling_panthers',
+    image: './assets/cards/powers/minor_prowling_panthers.webp',
     name: '어슬렁거리는 맹수',
     englishName: 'Prowling Panthers',
     category: 'minor',
@@ -492,6 +524,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_fire_sky: {
     id: 'minor_fire_sky',
+    image: './assets/cards/powers/minor_fire_sky.webp',
     name: '하늘의 불꽃',
     englishName: 'Fire in the Sky',
     category: 'minor',
@@ -507,6 +540,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_guardian_serpents: {
     id: 'minor_guardian_serpents',
+    image: './assets/cards/powers/minor_guardian_serpents.webp',
     name: '수호 뱀들',
     englishName: 'Guardian Serpents',
     category: 'minor',
@@ -522,6 +556,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_pull_beneath: {
     id: 'minor_pull_beneath',
+    image: './assets/cards/powers/minor_pull_beneath.webp',
     name: '심연 아래로 끌어내리기',
     englishName: 'Pull Beneath the Hungry Earth',
     category: 'minor',
@@ -538,6 +573,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   minor_voracious_growth: {
     id: 'minor_voracious_growth',
+    image: './assets/cards/powers/minor_voracious_growth.webp',
     name: '탐욕스러운 성장',
     englishName: 'Voracious Growth',
     category: 'minor',
@@ -555,6 +591,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   // ================= 주요 능력 카드 (Major Powers) =================
   major_pillars_living_flame: {
     id: 'major_pillars_living_flame',
+    image: './assets/cards/powers/major_pillars_living_flame.webp',
     name: '살아있는 불꽃의 기둥',
     englishName: 'Pillars of Living Flame',
     category: 'major',
@@ -578,6 +615,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_accelerated_rot: {
     id: 'major_accelerated_rot',
+    image: './assets/cards/powers/major_accelerated_rot.webp',
     name: '가속되는 부패',
     englishName: 'Accelerated Rot',
     category: 'major',
@@ -598,6 +636,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_cleansing_floods: {
     id: 'major_cleansing_floods',
+    image: './assets/cards/powers/major_cleansing_floods.webp',
     name: '정화의 대홍수',
     englishName: 'Cleansing Floods',
     category: 'major',
@@ -618,6 +657,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_paralyzing_fright: {
     id: 'major_paralyzing_fright',
+    image: './assets/cards/powers/major_paralyzing_fright.webp',
     name: '마비시키는 공포',
     englishName: 'Paralyzing Fright',
     category: 'major',
@@ -638,6 +678,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_poisoned_land: {
     id: 'major_poisoned_land',
+    image: './assets/cards/powers/major_poisoned_land.webp',
     name: '독으로 물든 땅',
     englishName: 'Poisoned Land',
     category: 'major',
@@ -661,6 +702,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_tsunami: {
     id: 'major_tsunami',
+    image: './assets/cards/powers/major_tsunami.webp',
     name: '거대한 쓰나미',
     englishName: 'Tsunami',
     category: 'major',
@@ -684,6 +726,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_vigor_dawn: {
     id: 'major_vigor_dawn',
+    image: './assets/cards/powers/major_vigor_dawn.webp',
     name: '새벽의 기상',
     englishName: 'Vigor of the Breaking Dawn',
     category: 'major',
@@ -705,6 +748,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_tiger_hunting: {
     id: 'major_tiger_hunting',
+    image: './assets/cards/powers/major_tiger_hunting.webp',
     name: '호랑이들의 사냥',
     englishName: 'Tigers Hunting',
     category: 'major',
@@ -726,6 +770,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_pent_up_calamity: {
     id: 'major_pent_up_calamity',
+    image: './assets/cards/powers/major_pent_up_calamity.webp',
     name: '억눌렸던 재앙',
     englishName: 'Pent-Up Calamity',
     category: 'major',
@@ -748,6 +793,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_manifest_incarnation: {
     id: 'major_manifest_incarnation',
+    image: './assets/cards/powers/major_manifest_incarnation.webp',
     name: '공포와 힘의 화신 현현',
     englishName: 'Manifest Incarnation',
     category: 'major',
@@ -771,6 +817,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_sea_monsters: {
     id: 'major_sea_monsters',
+    image: './assets/cards/powers/major_sea_monsters.webp',
     name: '바다 괴물들',
     englishName: 'Sea Monsters',
     category: 'major',
@@ -795,6 +842,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
   },
   major_infested_aquifers: {
     id: 'major_infested_aquifers',
+    image: './assets/cards/powers/major_infested_aquifers.webp',
     name: '오염된 지하수',
     englishName: 'Infested Aquifers',
     category: 'major',

@@ -71,6 +71,7 @@ export interface BoardDefinition {
   id: BoardId;
   name: string;
   description: string;
+  image: string; // 실물 섬 보드 이미지 경로 (1200x803 기준)
   lands: {
     id: number;
     terrain: TerrainType;
@@ -127,6 +128,7 @@ export interface PowerCard {
   id: string;
   name: string;
   englishName: string;
+  image: string; // 공식 카드 이미지 경로
   category: 'unique' | 'minor' | 'major';
   cost: number;
   speed: PowerSpeed;
@@ -199,6 +201,11 @@ export interface SpiritDefinition {
     description: string;
   }[];
   setupInstruction: string;
+  panelImage: string; // 실물 정령 보드 이미지 (957x630 기준)
+  portraitImage: string; // 정령 초상화 아이콘
+  diskImage: string; // 현신 나무 디스크 이미지
+  energyTrackCoords: { left: number; top: number }[];
+  playsTrackCoords: { left: number; top: number }[];
   energyTrack: TrackSlot[];
   cardPlaysTrack: TrackSlot[];
   growthOptions: GrowthOption[];
@@ -221,6 +228,7 @@ export interface FearCard {
   id: string;
   name: string;
   englishName: string;
+  image: string;
   level1: string;
   level2: string;
   level3: string;
@@ -240,6 +248,7 @@ export interface EventCard {
   id: string;
   name: string;
   englishName: string;
+  image: string;
   topDescription: string;
   choices: EventChoice[];
   tokenEffectDescription: string;
@@ -253,6 +262,7 @@ export interface BlightCard {
   id: string;
   name: string;
   englishName: string;
+  image: string;
   blightedEffectDescription: string;
   blightPerPlayerOnFlip: number; // 뒤집힐 때 추가되는 황폐 토큰 (1인당)
   onTurnBlightedEffect: (state: GameState) => { nextState: GameState; summary: string };

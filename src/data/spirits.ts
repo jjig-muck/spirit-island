@@ -2,16 +2,16 @@ import type { ElementType, SpiritDefinition, SpiritId } from '../types/game';
 
 export const ELEMENT_META: Record<
   ElementType,
-  { label: string; symbol: string; color: string; bg: string }
+  { label: string; symbol: string; icon: string; color: string; bg: string }
 > = {
-  sun: { label: '태양', symbol: '☀️', color: '#f59e0b', bg: '#fef3c7' },
-  moon: { label: '달', symbol: '🌙', color: '#818cf8', bg: '#e0e7ff' },
-  fire: { label: '불', symbol: '🔥', color: '#ef4444', bg: '#fee2e2' },
-  air: { label: '바람', symbol: '💨', color: '#38bdf8', bg: '#e0f2fe' },
-  water: { label: '물', symbol: '💧', color: '#3b82f6', bg: '#dbeafe' },
-  earth: { label: '대지', symbol: '🪨', color: '#a16207', bg: '#fef3c7' },
-  plant: { label: '식물', symbol: '🌿', color: '#22c55e', bg: '#dcfce7' },
-  animal: { label: '동물', symbol: '🐾', color: '#f97316', bg: '#ffedd5' },
+  sun: { label: '태양', symbol: '☀️', icon: './assets/icons/sun.png', color: '#f59e0b', bg: '#fef3c7' },
+  moon: { label: '달', symbol: '🌙', icon: './assets/icons/moon.png', color: '#818cf8', bg: '#e0e7ff' },
+  fire: { label: '불', symbol: '🔥', icon: './assets/icons/fire.png', color: '#ef4444', bg: '#fee2e2' },
+  air: { label: '바람', symbol: '💨', icon: './assets/icons/air.png', color: '#38bdf8', bg: '#e0f2fe' },
+  water: { label: '물', symbol: '💧', icon: './assets/icons/water.png', color: '#3b82f6', bg: '#dbeafe' },
+  earth: { label: '대지', symbol: '🪨', icon: './assets/icons/earth.png', color: '#a16207', bg: '#fef3c7' },
+  plant: { label: '식물', symbol: '🌿', icon: './assets/icons/plant.png', color: '#22c55e', bg: '#dcfce7' },
+  animal: { label: '동물', symbol: '🐾', icon: './assets/icons/animal.png', color: '#f97316', bg: '#ffedd5' },
 };
 
 export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
@@ -22,6 +22,23 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
     complexity: '낮음',
     source: '기본판',
     themeColor: '#78716c',
+    panelImage: './assets/spirits/earth.jpg',
+    portraitImage: './assets/spirits/icon_earth.png',
+    diskImage: './assets/tokens/disk_earth.png',
+    energyTrackCoords: [
+      { left: 447, top: 158 },
+      { left: 513, top: 158 },
+      { left: 582, top: 158 },
+      { left: 649, top: 158 },
+      { left: 719, top: 158 },
+    ],
+    playsTrackCoords: [
+      { left: 445, top: 253 },
+      { left: 515, top: 253 },
+      { left: 580, top: 253 },
+      { left: 650, top: 253 },
+      { left: 720, top: 253 },
+    ],
     summary:
       '성지(현신 2개 이상)마다 자동 방어 3을 부여해 다한과 땅을 지키는 입문자용 수비형 정령입니다.',
     specialRules: [
@@ -115,13 +132,31 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
     complexity: '낮음',
     source: '기본판',
     themeColor: '#eab308',
+    panelImage: './assets/spirits/lightning.jpg',
+    portraitImage: './assets/spirits/icon_lightning.png',
+    diskImage: './assets/tokens/disk_lightning.png',
+    energyTrackCoords: [
+      { left: 445, top: 156 },
+      { left: 511, top: 156 },
+      { left: 580, top: 156 },
+      { left: 647, top: 156 },
+      { left: 715, top: 156 },
+      { left: 783, top: 156 },
+      { left: 851, top: 156 },
+    ],
+    playsTrackCoords: [
+      { left: 443, top: 253 },
+      { left: 513, top: 253 },
+      { left: 578, top: 253 },
+      { left: 648, top: 253 },
+    ],
     summary:
       '바람 원소를 모아 느린 파괴 능력을 빠른 능력으로 바꿔 치고 빠지는 폭발적 공격형 정령입니다.',
     specialRules: [
       {
         title: '신속함 (Swiftness of Lightning)',
         description:
-          '이번 턴 확보한 바람(💨) 원소 1개마다, 느린(Slow) 능력 카드 1장을 빠른 능력 단계에 사용할 수 있습니다.',
+          '이번 턴 확보한 바람 원소 1개마다, 느린(Slow) 능력 카드 1장을 빠른 능력 단계에 사용할 수 있습니다.',
       },
     ],
     setupInstruction: '가장 높은 번호의 사막 구역(보드 A: 7번 / 보드 B: 5번)에 현신 2개(성지)를 배치합니다.',
@@ -224,6 +259,25 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
     complexity: '낮음',
     source: '기본판',
     themeColor: '#0ea5e9',
+    panelImage: './assets/spirits/river.jpg',
+    portraitImage: './assets/spirits/icon_river.png',
+    diskImage: './assets/tokens/disk_river.png',
+    energyTrackCoords: [
+      { left: 437, top: 158 },
+      { left: 503, top: 158 },
+      { left: 572, top: 158 },
+      { left: 639, top: 158 },
+      { left: 707, top: 158 },
+      { left: 775, top: 158 },
+    ],
+    playsTrackCoords: [
+      { left: 435, top: 253 },
+      { left: 505, top: 253 },
+      { left: 570, top: 253 },
+      { left: 640, top: 253 },
+      { left: 708, top: 253 },
+      { left: 776, top: 253 },
+    ],
     summary:
       '침략자를 밀어내어 건설과 약탈을 막고, 다한을 불려 강력한 대홍수로 휩쓸어버리는 제어형 정령입니다.',
     specialRules: [
@@ -329,6 +383,24 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
     complexity: '보통',
     source: '가지와 발톱',
     themeColor: '#ea580c',
+    panelImage: './assets/spirits/fangs.jpg',
+    portraitImage: './assets/spirits/icon_fangs.png',
+    diskImage: './assets/tokens/disk_fangs.png',
+    energyTrackCoords: [
+      { left: 447, top: 158 },
+      { left: 513, top: 158 },
+      { left: 582, top: 158 },
+      { left: 649, top: 158 },
+      { left: 719, top: 158 },
+      { left: 789, top: 158 },
+    ],
+    playsTrackCoords: [
+      { left: 445, top: 253 },
+      { left: 515, top: 253 },
+      { left: 580, top: 253 },
+      { left: 650, top: 253 },
+      { left: 720, top: 253 },
+    ],
     summary:
       '가지와 발톱 확장의 대표 정령! 야수(Beasts) 토큰을 소환·이동시켜 침략자를 사냥하고 공포를 퍼뜨립니다.',
     specialRules: [
@@ -344,19 +416,20 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
       },
     ],
     setupInstruction:
-      '가장 높은 번호의 정글 구역(보드 A: 8번 / 보드 B: 8번)에 현신 1개와 야수 1개를 놓고, 가장 낮은 번호의 정글 구역(또는 야수 구역)에 현신 1개를 배치합니다.',
+      '가장 높은 번호의 정글 구역(8번)에 현신 1개와 야수 1개를 놓고, 가장 낮은 번호의 정글 구역에 현신 1개를 배치합니다.',
     energyTrack: [
       { value: 1 },
-      { value: 1 },
-      { value: 2, element: 'animal' },
+      { value: 1, element: 'animal' },
+      { value: 1, element: 'plant' },
       { value: 2 },
+      { value: 2, element: 'animal' },
       { value: 3 },
       { value: 4 },
     ],
     cardPlaysTrack: [
       { value: 2 },
       { value: 2 },
-      { value: 3, element: 'plant' },
+      { value: 3 },
       { value: 3 },
       { value: 4 },
       { value: 5 },

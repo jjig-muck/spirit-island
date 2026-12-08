@@ -1,11 +1,12 @@
 import type { BoardDefinition, BoardId, LandState } from '../types/game';
 
 // 실제 보드게임 정령섬 표준(균형) 보드 A, B 데이터
-// SVG 좌표계: viewBox="0 0 600 470" (하단 y=380~470은 해양(Ocean))
+// 실물 보드 이미지 기준 해상도: 1200 x 803 (투핸드 2보드: viewBox 0 0 1900 830)
 export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
   A: {
     id: 'A',
     name: '보드 A (표준)',
+    image: './assets/boards/board_A.png',
     description:
       '기본판 대표 보드입니다. 중앙의 습지(5)가 사방과 맞닿아 있고, 내륙 산악(6)은 연결이 좁아 현신 배치가 중요합니다.',
     lands: [
@@ -14,8 +15,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'mountain',
         isCoastal: true,
         adjacentIds: [2, 4, 5, 6],
-        svgPath: 'M 38,145 L 158,125 L 222,225 L 195,310 L 175,388 L 38,388 Z',
-        center: { x: 122, y: 270 },
+        svgPath: '',
+        center: { x: 455, y: 250 },
         initialSetup: {},
       },
       {
@@ -23,8 +24,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'wetland',
         isCoastal: true,
         adjacentIds: [1, 3, 4, 5],
-        svgPath: 'M 175,388 L 195,310 L 295,295 L 382,315 L 395,388 Z',
-        center: { x: 288, y: 348 },
+        svgPath: '',
+        center: { x: 255, y: 420 },
         initialSetup: { city: 1, dahan: 1, disease: 1 },
       },
       {
@@ -32,8 +33,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'jungle',
         isCoastal: true,
         adjacentIds: [2, 4, 5],
-        svgPath: 'M 395,388 L 382,315 L 448,268 L 562,272 L 562,388 Z',
-        center: { x: 478, y: 336 },
+        svgPath: '',
+        center: { x: 165, y: 675 },
         initialSetup: { dahan: 2 },
       },
       {
@@ -41,8 +42,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'sands',
         isCoastal: false,
         adjacentIds: [1, 2, 3, 5, 8],
-        svgPath: 'M 295,295 L 368,210 L 458,200 L 448,268 L 382,315 Z',
-        center: { x: 388, y: 256 },
+        svgPath: '',
+        center: { x: 490, y: 560 },
         initialSetup: { blight: 1 },
       },
       {
@@ -50,17 +51,17 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'wetland',
         isCoastal: false,
         adjacentIds: [1, 2, 3, 4, 7, 8],
-        svgPath: 'M 158,125 L 298,118 L 368,210 L 295,295 L 195,310 L 222,225 Z',
-        center: { x: 262, y: 210 },
-        initialSetup: { beasts: 1 }, // 가지와 발톱: 인쇄 아이콘이 없는 가장 낮은 번호 구역에 야수 1개
+        svgPath: '',
+        center: { x: 675, y: 480 },
+        initialSetup: { beasts: 1 },
       },
       {
         id: 6,
         terrain: 'mountain',
         isCoastal: false,
         adjacentIds: [1, 7],
-        svgPath: 'M 38,42 L 260,42 L 298,118 L 158,125 L 38,145 Z',
-        center: { x: 155, y: 88 },
+        svgPath: '',
+        center: { x: 680, y: 210 },
         initialSetup: { dahan: 1 },
       },
       {
@@ -68,8 +69,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'sands',
         isCoastal: false,
         adjacentIds: [5, 6, 8],
-        svgPath: 'M 260,42 L 562,42 L 562,155 L 442,165 L 368,210 L 298,118 Z',
-        center: { x: 412, y: 112 },
+        svgPath: '',
+        center: { x: 845, y: 575 },
         initialSetup: { dahan: 2 },
       },
       {
@@ -77,8 +78,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'jungle',
         isCoastal: false,
         adjacentIds: [4, 5, 7],
-        svgPath: 'M 442,165 L 562,155 L 562,272 L 448,268 L 458,200 L 368,210 Z',
-        center: { x: 492, y: 215 },
+        svgPath: '',
+        center: { x: 960, y: 160 },
         initialSetup: { town: 1 },
       },
     ],
@@ -86,6 +87,7 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
   B: {
     id: 'B',
     name: '보드 B (균형)',
+    image: './assets/boards/board_B.png',
     description:
       '해안 산악(2)에 도시가 있고 중앙 정글(4)이 거의 모든 구역과 연결되어 방어와 확장이 다이내믹합니다.',
     lands: [
@@ -94,8 +96,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'wetland',
         isCoastal: true,
         adjacentIds: [2, 4, 5],
-        svgPath: 'M 38,150 L 165,135 L 210,238 L 185,388 L 38,388 Z',
-        center: { x: 118, y: 278 },
+        svgPath: '',
+        center: { x: 465, y: 200 },
         initialSetup: { dahan: 1 },
       },
       {
@@ -103,8 +105,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'mountain',
         isCoastal: true,
         adjacentIds: [1, 3, 4, 5, 6],
-        svgPath: 'M 185,388 L 210,238 L 308,268 L 392,295 L 398,388 Z',
-        center: { x: 292, y: 334 },
+        svgPath: '',
+        center: { x: 295, y: 425 },
         initialSetup: { city: 1, dahan: 1, disease: 1 },
       },
       {
@@ -112,8 +114,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'sands',
         isCoastal: true,
         adjacentIds: [2, 4, 6],
-        svgPath: 'M 398,388 L 392,295 L 465,255 L 562,258 L 562,388 Z',
-        center: { x: 482, y: 332 },
+        svgPath: '',
+        center: { x: 235, y: 685 },
         initialSetup: { dahan: 2 },
       },
       {
@@ -121,8 +123,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'jungle',
         isCoastal: false,
         adjacentIds: [1, 2, 3, 5, 6, 7],
-        svgPath: 'M 210,238 L 258,150 L 392,162 L 420,235 L 392,295 L 308,268 Z',
-        center: { x: 325, y: 222 },
+        svgPath: '',
+        center: { x: 515, y: 535 },
         initialSetup: { blight: 1 },
       },
       {
@@ -130,8 +132,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'sands',
         isCoastal: false,
         adjacentIds: [1, 2, 4, 7, 8],
-        svgPath: 'M 38,42 L 238,42 L 258,150 L 165,135 L 38,150 Z',
-        center: { x: 148, y: 95 },
+        svgPath: '',
+        center: { x: 665, y: 360 },
         initialSetup: { beasts: 1 },
       },
       {
@@ -139,8 +141,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'wetland',
         isCoastal: false,
         adjacentIds: [2, 3, 4, 7, 8],
-        svgPath: 'M 420,235 L 448,158 L 562,155 L 562,258 L 465,255 L 392,295 Z',
-        center: { x: 488, y: 215 },
+        svgPath: '',
+        center: { x: 745, y: 200 },
         initialSetup: { town: 1 },
       },
       {
@@ -148,8 +150,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'mountain',
         isCoastal: false,
         adjacentIds: [4, 5, 6, 8],
-        svgPath: 'M 238,42 L 428,42 L 448,158 L 392,162 L 258,150 Z',
-        center: { x: 342, y: 102 },
+        svgPath: '',
+        center: { x: 825, y: 575 },
         initialSetup: { dahan: 2 },
       },
       {
@@ -157,8 +159,8 @@ export const BOARDS: Record<'A' | 'B', BoardDefinition> = {
         terrain: 'jungle',
         isCoastal: false,
         adjacentIds: [5, 6, 7],
-        svgPath: 'M 428,42 L 562,42 L 562,155 L 448,158 Z',
-        center: { x: 498, y: 98 },
+        svgPath: '',
+        center: { x: 950, y: 160 },
         initialSetup: { dahan: 1 },
       },
     ],
@@ -205,18 +207,7 @@ function createSetupPieceId(prefix: string): string {
   return `setup_${prefix}_${setupPieceSeq}`;
 }
 
-// SVG 경로 문자열의 모든 좌표 쌍에 변환 함수 적용
-function transformSvgPath(
-  path: string,
-  transformPoint: (x: number, y: number) => { x: number; y: number }
-): string {
-  return path.replace(/(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)/g, (_match, rawX, rawY) => {
-    const pt = transformPoint(Number(rawX), Number(rawY));
-    return `${pt.x},${pt.y}`;
-  });
-}
-
-// 1보드 또는 2보드(투핸드 반대편 해안 맞물림) 섬 구역 생성
+// 1보드 또는 2보드(투핸드 실물 맞물림) 섬 구역 생성
 export function buildIslandLands(
   boardIds: BoardId[],
   useBranchAndClaw: boolean
@@ -269,25 +260,24 @@ export function buildIslandLands(
     });
   }
 
-  // 2보드 투핸드 표준 반대편 해안(Opposite Shores) 배치:
-  // - 남쪽 보드(boardIds[0]): 아래쪽 바다(y=766..840), 상단 경계 y=420 (y+378 평행이동)
-  // - 북쪽 보드(boardIds[1]): 위쪽 바다(y=0..74), 하단 경계 y=420 (180도 회전: (600-x, 462-y))
-  const southBoard = BOARDS[boardIds[0]];
-  const northBoard = BOARDS[boardIds[1]];
+  // 2보드 투핸드 실물 맞물림:
+  // - 좌측 보드 A: (0, 0), 1200x803
+  // - 우측 보드 B: 180도 회전 후 offsetX = 700, offsetY = 27 위치 (중심 변환: (700 + 1200 - x, 27 + 803 - y))
+  const leftBoard = BOARDS[boardIds[0]];
+  const rightBoard = BOARDS[boardIds[1]];
 
-  const southLands: LandState[] = southBoard.lands.map((def) => {
+  const leftLands: LandState[] = leftBoard.lands.map((def) => {
     const s = def.initialSetup;
-    const transform = (x: number, y: number) => ({ x, y: y + 378 });
     return {
       id: def.id,
       localNumber: def.id,
-      shortLabel: `${southBoard.id}${def.id}`,
-      boardId: southBoard.id,
+      shortLabel: `${leftBoard.id}${def.id}`,
+      boardId: leftBoard.id,
       terrain: def.terrain,
       isCoastal: def.isCoastal,
       adjacentIds: [...def.adjacentIds],
-      svgPath: transformSvgPath(def.svgPath, transform),
-      center: transform(def.center.x, def.center.y),
+      svgPath: '',
+      center: { ...def.center },
       explorers: Array.from({ length: s.explorer ?? 0 }, () => ({
         id: createSetupPieceId('exp'),
         type: 'explorer' as const,
@@ -320,19 +310,21 @@ export function buildIslandLands(
     };
   });
 
-  const northLands: LandState[] = northBoard.lands.map((def) => {
+  const rightLands: LandState[] = rightBoard.lands.map((def) => {
     const s = def.initialSetup;
-    const transform = (x: number, y: number) => ({ x: 600 - x, y: 462 - y });
     return {
       id: def.id + 8,
       localNumber: def.id,
-      shortLabel: `${northBoard.id}${def.id}`,
-      boardId: northBoard.id,
+      shortLabel: `${rightBoard.id}${def.id}`,
+      boardId: rightBoard.id,
       terrain: def.terrain,
       isCoastal: def.isCoastal,
       adjacentIds: def.adjacentIds.map((adj) => adj + 8),
-      svgPath: transformSvgPath(def.svgPath, transform),
-      center: transform(def.center.x, def.center.y),
+      svgPath: '',
+      center: {
+        x: 700 + (1200 - def.center.x),
+        y: 27 + (803 - def.center.y),
+      },
       explorers: Array.from({ length: s.explorer ?? 0 }, () => ({
         id: createSetupPieceId('exp'),
         type: 'explorer' as const,
@@ -365,14 +357,14 @@ export function buildIslandLands(
     };
   });
 
-  const combined = [...southLands, ...northLands];
+  const combined = [...leftLands, ...rightLands];
 
-  // y=420 맞물림 경계선 보드 간 인접 연결 (양방향 대칭)
+  // 맞물림 경계선 보드 간 인접 연결 (A7·A8 <-> B7·B8)
   const crossLinks: [number, number][] = [
-    [6, 16], // A6 <-> B8
-    [6, 15], // A6 <-> B7
+    [8, 15], // A8 <-> B7
     [7, 15], // A7 <-> B7
-    [7, 13], // A7 <-> B5
+    [7, 16], // A7 <-> B8
+    [8, 16], // A8 <-> B8
   ];
 
   for (const [idA, idB] of crossLinks) {
