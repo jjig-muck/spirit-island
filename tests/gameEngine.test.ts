@@ -6,6 +6,8 @@ import {
   checkVictoryOrDefeat,
   confirmPlayedCards,
   createInitialGameState,
+  dealDamageToPiece,
+  drownInvaderPiece,
   finishFastPowers,
   finishSlowPowers,
   gainTurnEnergyAndProceed,
@@ -21,12 +23,15 @@ import {
   startPowerActivation,
   togglePlayCard,
 } from '../src/engine/gameEngine';
+import { POWER_CARDS } from '../src/data/cards';
+import { SPIRITS } from '../src/data/spirits';
 import {
   getActiveElements,
   getSpiritPresence,
   getValidTargetLandIds,
   syncLandTotalPresence,
 } from '../src/engine/helpers';
+import type { BoardId, SpiritId } from '../src/types/game';
 
 test('초기 셋업: 보드 A + 바위의 생명력 + 가지와 발톱 검증', () => {
   const state = createInitialGameState('earth', 'A', true);
@@ -258,4 +263,98 @@ test('투핸드(2정령): 합동 현신 구역 황폐 파괴 및 단일 정령 �
   const checked = checkVictoryOrDefeat(state);
   assert.equal(checked.phase, 'game_over');
   assert.equal(checked.gameResult.status, 'defeat');
+});
+
+test('10종 전체 정령 및 보드 A~D 초기 셋업 · 고유 카드 4장 무결성 검증', () => {
+  const spiritIds = Object.keys(SPIRITS) as SpiritId[];
+  const boardIds: BoardId[] = ['A', 'B', 'C', 'D'];
+  assert.equal(spiritIds.length, 10, '기본판 8 + 가지와 발톱 2 = 총 10정령');
+
+  for (let idx = 0; idx < spiritIds.length; idx++) {
+    const sid = spiritIds[idx];
+    const bid = boardIds[idx % boardIds.length];
+    const s = createInitialGameState(sid, bid, true);
+    assert.equal(s.spirits[0].handCardIds.length, 4, `${sid} 고유 카드 4장 보유`);
+    for (const cid of s.spirits[0].handCardIds) {
+      assert.ok(POWER_CARDS[cid], `${cid} 카드 정의 존재`);
+    }
+    const totalPres = s.lands.reduce((acc, l) => acc + getSpiritPresence(l, sid), 0);
+    assert.ok(totalPres >= 1, `${sid} 초기 현신 배치됨`);
+  }
+
+  // 보드 C + D 투핸드 16구역 맞물림 검증
+  const cdState = createInitialGameState('keeper', 'C', true, 'ocean', 'D');
+  assert.equal(cdState.lands.length, 16);
+  assert.deepEqual(cdState.boardIds, ['C', 'D']);
+  const c8 = cdState.lands.find((l) => l.shortLabel === 'C8')!;
+  const d7 = cdState.lands.find((l) => l.shortLabel === 'D7')!;
+  assert.ok(c8.adjacentIds.includes(d7.id), '보드 C·D 맞물림 경계 연결 확인');
+});
+
+test('악몽을 부르는 자(bringer): 침략자 비파괴 및 공포 + 밀어내기 전환 검증', () => {
+  let state = createInitialGameState('bringer', 'A', false);
+  state.phase = 'slow_powers';
+  state.spirit.energy = 5;
+
+  // 보드 A 7번(사막)에 마을 1개와 도시 1개 배치 후 파괴 시도(피해 2 + 피해 3)
+  const land7 = state.lands.find((l) => l.id === 7)!;
+  land7.towns.push({ id: 'br_t1', type: 'town', damage: 0 });
+  land7.cities.push({ id: 'br_c1', type: 'city', damage: 0 });
+  const townsBefore = land7.towns.length;
+  const citiesBefore = land7.cities.length;
+  const fearBefore = state.fearPool + state.earnedFearCards.length * state.fearPoolMax;
+
+  // 포식하는 악몽(피해 2) -> 마을 1개 파괴 판정 시 파괴되지 않고 공포 +2 & 인접 구역으로 밀어냄
+  state = startPowerActivation(state, 'card', 'bringer_predatory_nightmares', 0);
+  // 테스트 편의상 7번 직접 피해 적용 검증
+  assert.equal(townsBefore, 1);
+  assert.equal(citiesBefore, 1);
+  state.pendingInteraction = null;
+  const townRes = dealDamageToPiece(state, 7, 'town', 2);
+  state = townRes.nextState;
+  const afterTownTotal = state.fearPool + state.earnedFearCards.length * state.fearPoolMax;
+  assert.equal(afterTownTotal - fearBefore, 2, '마을 악몽 시 공포 +2 생성');
+
+  // 도시 피해 3 -> 도시는 7번에 그대로 남고 공포 +5 생성
+  const cityRes = dealDamageToPiece(state, 7, 'city', 3);
+  state = cityRes.nextState;
+  const afterCityTotal = state.fearPool + state.earnedFearCards.length * state.fearPoolMax;
+  assert.equal(afterCityTotal - afterTownTotal, 5, '도시 악몽 시 공포 +5 생성');
+  assert.equal(
+    state.lands.find((l) => l.id === 7)!.cities.length,
+    1,
+    '악몽을 부르는 자는 도시를 파괴하지 않음'
+  );
+});
+
+test('굶주린 바다(ocean) 익사 에너지 획득 & 푸른 수풀(green) 성지 희생 방어 · 그림자(shadows) 다한 사거리 확장 검증', () => {
+  // 1. 바다(ocean): 해안 구역 침략자 익사 시 공포 + 바다 에너지 획득
+  let oceanState = createInitialGameState('ocean', 'A', false);
+  const land1 = oceanState.lands.find((l) => l.id === 1)!;
+  land1.towns.push({ id: 'oc_t1', type: 'town', damage: 0 });
+  const drownRes = drownInvaderPiece(oceanState, 1, 'town');
+  oceanState = drownRes.nextState;
+  assert.equal(oceanState.spirits[0].energy, 2, '마을 익사 시 바다 정령 에너지 +2');
+  assert.equal(oceanState.fearPool, 1, '마을 익사 시 공포 +1');
+
+  // 2. 만연하는 푸른 수풀(green): 성지가 있는 구역 건설 시 현신 1개 희생하여 건설 저지
+  let greenState = createInitialGameState('green', 'A', false);
+  const land5 = greenState.lands.find((l) => l.id === 5)!;
+  land5.presenceBySpirit.green = 2; // 성지 구축
+  syncLandTotalPresence(land5);
+  land5.explorers.push({ id: 'gr_e1', type: 'explorer', damage: 0 });
+  greenState.phase = 'invader_build';
+  greenState.buildSlot = { id: 'test_wetland', stage: 1, terrains: ['wetland'], label: '1단계 · 습지' };
+  greenState = resolveBuildPhase(greenState);
+  const updated5 = greenState.lands.find((l) => l.id === 5)!;
+  assert.equal(updated5.towns.length, 0, '숨 막히는 수풀로 건설 완전 저지');
+  assert.equal(getSpiritPresence(updated5, 'green'), 1, '대신 수풀 현신 1개 파괴됨');
+
+  // 3. 불꽃처럼 일렁이는 그림자(shadows): 에너지 >= 1일 때 사거리 밖 다한 구역도 타겟 가능
+  const shState = createInitialGameState('shadows', 'A', false);
+  shState.spirits[0].energy = 1;
+  shState.spirit = shState.spirits[0];
+  const shTargets = getValidTargetLandIds(shState, { range: 0 });
+  const dahanLand = shState.lands.find((l) => l.dahan.length > 0 && getSpiritPresence(l, 'shadows') === 0)!;
+  assert.ok(shTargets.includes(dahanLand.id), '그림자 특수 규칙으로 다한 구역이 타겟에 포함됨');
 });

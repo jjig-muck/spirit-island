@@ -14,9 +14,19 @@ export type ElementType =
 
 export type PowerSpeed = 'fast' | 'slow';
 
-export type BoardId = 'A' | 'B';
+export type BoardId = 'A' | 'B' | 'C' | 'D';
 
-export type SpiritId = 'earth' | 'lightning' | 'river' | 'fangs';
+export type SpiritId =
+  | 'earth'
+  | 'lightning'
+  | 'river'
+  | 'shadows'
+  | 'green'
+  | 'thunderspeaker'
+  | 'bringer'
+  | 'ocean'
+  | 'fangs'
+  | 'keeper';
 
 export type TokenType = 'beasts' | 'wilds' | 'disease' | 'strife';
 
@@ -106,13 +116,17 @@ export type EffectStep =
   | { type: 'damage'; amount: number } // 총 피해량 배분 또는 직접 타격
   | { type: 'damageAll'; amount: number } // 구역 내 모든 침략자에게 각각 피해
   | { type: 'damagePerBeast'; amountPerBeast: number } // 야수 1개당 피해
+  | { type: 'damagePerDahan'; amountPerDahan: number } // 다한 1명당 피해
   | { type: 'destroy'; target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader'; count: number }
+  | { type: 'drown'; target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader'; count: number } // 바다 정령 익사 (체력당 에너지 획득)
+  | { type: 'downgradeBuilding'; target: 'town' | 'city'; count: number } // 건물 강등 (도시→마을, 마을→탐험가)
   | { type: 'defend'; amount: number }
   | { type: 'defendPerDahan'; amount: number }
   | { type: 'addToken'; token: TokenType; count: number }
   | { type: 'removeBlight'; count: number }
   | { type: 'addDahan'; count: number }
   | { type: 'gainEnergy'; amount: number }
+  | { type: 'addExtraPresence'; range: number } // 능력 효과로 현신 1개 추가 배치
   | { type: 'push'; allowedTypes: PieceGroupType[]; maxCount: number }
   | { type: 'gather'; allowedTypes: PieceGroupType[]; maxCount: number }
   | { type: 'skipInvaders' }
@@ -168,10 +182,16 @@ export interface GrowthAction {
     | 'reclaimOne'
     | 'gainPower'
     | 'addPresence'
-    | 'gainEnergy';
+    | 'gainEnergy'
+    | 'extraCardPlay';
   range?: number;
   requiredTerrain?: TerrainType;
+  requiredTerrains?: TerrainType[]; // 복수 지형 허용 (예: 정글 또는 습지)
   requiresBeastOrTerrain?: TerrainType;
+  requiresNoBlight?: boolean; // 황폐 없는 구역 제한 (금지된 야생의 수호자)
+  requiresDahan?: boolean; // 다한이 있는 구역 제한 (천둥의 대변자)
+  requiresDahanOrInvader?: boolean; // 다한 또는 침략자 구역 제한 (악몽을 부르는 자)
+  requiresCoastal?: boolean; // 해안 구역 제한 (굶주린 바다의 손아귀)
   amount?: number;
   label: string;
 }
@@ -193,7 +213,7 @@ export interface SpiritDefinition {
   id: SpiritId;
   name: string;
   englishName: string;
-  complexity: '낮음' | '보통';
+  complexity: '낮음' | '보통' | '높음';
   source: '기본판' | '가지와 발톱';
   summary: string;
   specialRules: {
@@ -299,8 +319,14 @@ export type PendingInteraction =
       type: 'select_presence_land';
       range: number;
       requiredTerrain?: TerrainType;
+      requiredTerrains?: TerrainType[];
       requiresBeastOrTerrain?: TerrainType;
+      requiresNoBlight?: boolean;
+      requiresDahan?: boolean;
+      requiresDahanOrInvader?: boolean;
+      requiresCoastal?: boolean;
       remainingGrowthActions: GrowthAction[];
+      remainingPowerEffects?: { powerName: string; effects: EffectStep[] };
     }
   | {
       type: 'draft_power_card';
@@ -321,6 +347,8 @@ export type PendingInteraction =
       targetCondition: CardTargetCondition;
       effects: EffectStep[];
       validLandIds: number[];
+      costsEnergy?: boolean; // 그림자 특수 규칙(다한 구역 에너지 1 소모) 여부 체크용
+      normalValidLandIds?: number[];
     }
   | {
       type: 'select_target_spirit';
@@ -350,6 +378,7 @@ export type PendingInteraction =
       target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader';
       remainingCount: number;
       remainingEffects: EffectStep[];
+      isDrown?: boolean;
     }
   | {
       type: 'resolve_event_card';
@@ -372,9 +401,11 @@ export interface SpiritRuntimeState {
   usedInnateIds: string[];
   // 특수 규칙 임시 버프
   extraFastAllowance: number; // 번개의 은총 등으로 느린 카드를 빠르게 돌릴 수 있는 수
+  extraCardPlayBonus?: number; // 만연하는 푸른 수풀 +1 카드 사용 등
   madeFastCardIds: string[]; // 빠른 능력으로 전환된 카드 ID 목록
   bonusElements: Partial<Record<ElementType, number>>; // 사건 등으로 얻은 임시 원소
   convertedPresenceToBeastThisTurn: boolean; // 사나운 송곳니 특수 규칙
+  preventRavageBuildWithGreenSacrifice?: boolean; // 만연하는 푸른 수풀 현신 희생 자동 방어
   growthCompleted: boolean; // 이번 턴 성장 완료 여부 (투핸드 지원)
   selectedGrowthId: string | null; // 이번 턴 선택한 성장 ID
 }

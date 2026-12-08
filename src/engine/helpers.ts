@@ -197,8 +197,35 @@ export function getLandsWithinRange(
   return visited;
 }
 
-// 능력 카드 / 타고난 능력의 유효 목표 구역 계산 (정령별 자신의 현신 기준)
-export function getValidTargetLandIds(
+function matchesLandTargetFilters(
+  l: LandState,
+  cond: CardTargetCondition
+): boolean {
+  if (cond.requiredTargetTerrain && !cond.requiredTargetTerrain.includes(l.terrain)) {
+    return false;
+  }
+  if (cond.requiredTargetHas) {
+    for (const req of cond.requiredTargetHas) {
+      if (req === 'blight' && l.blight === 0) return false;
+      if (req === 'noBlight' && l.blight > 0) return false;
+      if (req === 'dahan' && l.dahan.length === 0) return false;
+      if (
+        req === 'invader' &&
+        l.explorers.length + l.towns.length + l.cities.length === 0
+      ) {
+        return false;
+      }
+      if (req === 'beasts' && l.beasts === 0) return false;
+      if (req === 'wilds' && l.wilds === 0) return false;
+      if (req === 'coastal' && !l.isCoastal) return false;
+      if (req === 'inland' && l.isCoastal) return false;
+    }
+  }
+  return true;
+}
+
+// 능력 카드 / 타고난 능력의 기본 사거리 내 유효 목표 구역 계산 (정령별 자신의 현신 기준)
+export function getNormalValidTargetLandIds(
   state: GameState,
   cond: CardTargetCondition,
   spiritIndex = state.activeSpiritIndex
@@ -228,31 +255,31 @@ export function getValidTargetLandIds(
   );
 
   return state.lands
-    .filter((l) => {
-      if (!inRange.has(l.id)) return false;
-      if (cond.requiredTargetTerrain && !cond.requiredTargetTerrain.includes(l.terrain)) {
-        return false;
-      }
-      if (cond.requiredTargetHas) {
-        for (const req of cond.requiredTargetHas) {
-          if (req === 'blight' && l.blight === 0) return false;
-          if (req === 'noBlight' && l.blight > 0) return false;
-          if (req === 'dahan' && l.dahan.length === 0) return false;
-          if (
-            req === 'invader' &&
-            l.explorers.length + l.towns.length + l.cities.length === 0
-          ) {
-            return false;
-          }
-          if (req === 'beasts' && l.beasts === 0) return false;
-          if (req === 'wilds' && l.wilds === 0) return false;
-          if (req === 'coastal' && !l.isCoastal) return false;
-          if (req === 'inland' && l.isCoastal) return false;
-        }
-      }
-      return true;
-    })
+    .filter((l) => inRange.has(l.id) && matchesLandTargetFilters(l, cond))
     .map((l) => l.id);
+}
+
+// 능력 카드 / 타고난 능력의 유효 목표 구역 계산 (그림자의 다한 사거리 확장 특수 규칙 포함)
+export function getValidTargetLandIds(
+  state: GameState,
+  cond: CardTargetCondition,
+  spiritIndex = state.activeSpiritIndex
+): number[] {
+  const normalIds = getNormalValidTargetLandIds(state, cond, spiritIndex);
+  if (cond.targetSelf || cond.range < 0) return normalIds;
+
+  const targetSpirit = state.spirits?.[spiritIndex] ?? state.spirit;
+  if (targetSpirit.id === 'shadows' && targetSpirit.energy >= 1) {
+    const idSet = new Set(normalIds);
+    for (const l of state.lands) {
+      if (l.dahan.length > 0 && matchesLandTargetFilters(l, cond)) {
+        idSet.add(l.id);
+      }
+    }
+    return Array.from(idSet);
+  }
+
+  return normalIds;
 }
 
 // 현재 드러난 에너지 수입 / 카드 사용 수 계산
@@ -273,7 +300,7 @@ export function getCurrentCardPlaysLimit(
   const targetSpirit = state.spirits?.[spiritIndex] ?? state.spirit;
   const track = SPIRITS[targetSpirit.id].cardPlaysTrack;
   const idx = Math.min(targetSpirit.playsPresenceRemoved, track.length - 1);
-  return track[idx].value;
+  return track[idx].value + (targetSpirit.extraCardPlayBonus ?? 0);
 }
 
 // 바위의 생명력 등 자동 방어 포함 실효 방어력 계산

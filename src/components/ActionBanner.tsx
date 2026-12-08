@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SPIRITS } from '../data/spirits';
 import { getPhaseGuide } from '../engine/gameEngine';
 import type { GameState } from '../types/game';
+import { LocalizedFearCardImg } from './LocalizedSpecialCard';
 
 interface ActionBannerProps {
   state: GameState;
@@ -166,13 +167,13 @@ export const ActionBanner: React.FC<ActionBannerProps> = ({
         </div>
       )}
 
-      {/* 공포 카드 효과 미리보기 (invader_fear 단계일 때 실물 공포 카드 이미지 포함) */}
+      {/* 공포 카드 효과 미리보기 (invader_fear 단계일 때 한글화된 실물 공포 카드 이미지 포함) */}
       {state.phase === 'invader_fear' && state.earnedFearCards[0] && (
         <div className="fear-preview-strip" style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-          <img
-            src={state.earnedFearCards[0].image}
-            alt={state.earnedFearCards[0].name}
-            style={{ width: '68px', borderRadius: '6px', border: '1px solid #c084fc', flexShrink: 0 }}
+          <LocalizedFearCardImg
+            card={state.earnedFearCards[0]}
+            terrorLevel={state.terrorLevel}
+            style={{ width: '92px', borderRadius: '6px', border: '1px solid #c084fc', flexShrink: 0, overflow: 'hidden' }}
           />
           <div>
             <div>

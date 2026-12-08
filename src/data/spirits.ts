@@ -518,4 +518,872 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
       },
     ],
   },
+
+  shadows: {
+    id: 'shadows',
+    name: '불꽃처럼 일렁이는 그림자',
+    englishName: 'Shadows Flicker Like Flame',
+    complexity: '낮음',
+    source: '기본판',
+    themeColor: '#dc2626',
+    panelImage: './assets/spirits/shadows.jpg',
+    portraitImage: './assets/spirits/icon_shadows.png',
+    diskImage: './assets/tokens/disk_shadows.png',
+    energyTrackCoords: [
+      { left: 447, top: 158 },
+      { left: 513, top: 158 },
+      { left: 582, top: 158 },
+      { left: 649, top: 158 },
+      { left: 717, top: 158 },
+    ],
+    playsTrackCoords: [
+      { left: 445, top: 253 },
+      { left: 515, top: 253 },
+      { left: 580, top: 253 },
+      { left: 650, top: 253 },
+      { left: 718, top: 253 },
+    ],
+    summary:
+      '다한이 있는 구역이라면 섬 어디든 에너지를 1 지불해 타격할 수 있는 공포 특화 정령입니다.',
+    specialRules: [
+      {
+        title: '다한의 그림자 (Shadows of the Dahan)',
+        description:
+          '능력 카드나 타고난 능력을 사용할 때 사거리 밖이라도 다한(Dahan)이 있는 구역을 대상으로 지정할 수 있습니다. (발동 시 에너지 1 자동 소모)',
+      },
+    ],
+    setupInstruction:
+      '가장 높은 번호의 정글 구역(8번/6번)에 현신 2개(성지), 그리고 5번 구역에 현신 1개를 배치합니다.',
+    energyTrack: [
+      { value: 0 },
+      { value: 1 },
+      { value: 3 },
+      { value: 4 },
+      { value: 5 },
+      { value: 6 },
+    ],
+    cardPlaysTrack: [
+      { value: 1 },
+      { value: 2 },
+      { value: 3 },
+      { value: 3 },
+      { value: 4 },
+      { value: 5 },
+    ],
+    growthOptions: [
+      {
+        id: 'shadows_g1',
+        title: '되찾기 + 능력 카드 1장',
+        description: '버린 카드를 모두 손으로 되찾고, 새로운 능력 카드 1장을 획득합니다.',
+        actions: [
+          { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+        ],
+      },
+      {
+        id: 'shadows_g2',
+        title: '능력 카드 1장 + 현신 1 (사거리 1)',
+        description: '새 능력 카드 1장을 획득하고, 사거리 1 이내 구역에 현신 1개를 배치합니다.',
+        actions: [
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+          { type: 'addPresence', range: 1, label: '사거리 1 이내 현신 1개 배치' },
+        ],
+      },
+      {
+        id: 'shadows_g3',
+        title: '현신 1 (사거리 3) + 에너지 +3',
+        description: '사거리 3 이내 먼 구역에 현신 1개를 배치하고 에너지 +3을 얻습니다.',
+        actions: [
+          { type: 'addPresence', range: 3, label: '사거리 3 이내 현신 1개 배치' },
+          { type: 'gainEnergy', amount: 3, label: '에너지 +3' },
+        ],
+      },
+    ],
+    uniqueCardIds: [
+      'shadows_concealing_shadows',
+      'shadows_crops_wither',
+      'shadows_favors_called_due',
+      'shadows_mantle_of_dread',
+    ],
+    innatePowers: [
+      {
+        id: 'shadows_innate_darkness',
+        name: '어둠이 방심한 자를 삼키다',
+        englishName: 'Darkness Swallows the Unwary',
+        speed: 'fast',
+        targetCondition: { range: 1 },
+        description: '달과 불 원소를 모아 탐험가를 암살하고 대량의 공포를 퍼뜨립니다.',
+        thresholds: [
+          {
+            elements: { moon: 2, fire: 1 },
+            description: '달 2, 불 1: 탐험가 1명 모으기',
+            effects: [{ type: 'gather', allowedTypes: ['explorer'], maxCount: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { moon: 3, fire: 2 },
+            description: '달 3, 불 2: 탐험가 최대 2명 파괴 + 공포 +2',
+            effects: [
+              { type: 'destroy', target: 'explorer', count: 2 },
+              { type: 'fear', amount: 2 },
+            ],
+            replacePrevious: false,
+          },
+          {
+            elements: { moon: 4, fire: 3, air: 2 },
+            description: '달 4, 불 3, 바람 2: 추가로 피해 3 및 공포 +2',
+            effects: [
+              { type: 'damage', amount: 3 },
+              { type: 'fear', amount: 2 },
+            ],
+            replacePrevious: false,
+          },
+        ],
+      },
+    ],
+  },
+
+  green: {
+    id: 'green',
+    name: '만연하는 푸른 수풀',
+    englishName: 'A Spread of Rampant Green',
+    complexity: '보통',
+    source: '기본판',
+    themeColor: '#16a34a',
+    panelImage: './assets/spirits/green.jpg',
+    portraitImage: './assets/spirits/icon_green.png',
+    diskImage: './assets/tokens/disk_green.png',
+    energyTrackCoords: [
+      { left: 447, top: 163 },
+      { left: 513, top: 163 },
+      { left: 582, top: 163 },
+      { left: 649, top: 163 },
+      { left: 719, top: 163 },
+      { left: 789, top: 163 },
+    ],
+    playsTrackCoords: [
+      { left: 445, top: 258 },
+      { left: 515, top: 258 },
+      { left: 580, top: 258 },
+      { left: 650, top: 258 },
+      { left: 720, top: 258 },
+    ],
+    summary:
+      '매 턴 자동으로 정글·습지에 현신을 불리며, 성지 현신 1개를 희생해 약탈과 건설 자체를 막아내는 최강급 제어·서포트 정령입니다.',
+    specialRules: [
+      {
+        title: '숨 막히는 수풀 (Choke the Land with Green)',
+        description:
+          '성지(현신 2개+)가 있는 구역에서 침략자가 약탈(실피해 발생)이나 건설을 하려 할 때, 내 현신 1개를 파괴해 해당 행동을 완전히 취소할 수 있습니다.',
+      },
+    ],
+    setupInstruction: '가장 높은 번호의 습지에 현신 1개, 가장 낮은 번호의 정글에 현신 1개를 배치합니다.',
+    energyTrack: [
+      { value: 0 },
+      { value: 1 },
+      { value: 1, element: 'plant' },
+      { value: 2 },
+      { value: 2 },
+      { value: 2, element: 'plant' },
+      { value: 3 },
+    ],
+    cardPlaysTrack: [
+      { value: 1 },
+      { value: 1 },
+      { value: 2 },
+      { value: 2 },
+      { value: 3 },
+      { value: 4 },
+    ],
+    growthOptions: [
+      {
+        id: 'green_g1',
+        title: '필수 현신(정글/습지) + 되찾기 + 카드 1장',
+        description: '정글·습지(사거리 2)에 현신 1개를 배치하고, 카드 모두 되찾기 + 새 능력 카드 1장을 얻습니다.',
+        actions: [
+          {
+            type: 'addPresence',
+            range: 2,
+            requiredTerrains: ['jungle', 'wetland'],
+            label: '정글 또는 습지(사거리 2)에 현신 1개 배치',
+          },
+          { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+        ],
+      },
+      {
+        id: 'green_g2',
+        title: '필수 현신 + 추가 현신 1(사거리1) + 카드 사용 +1',
+        description: '정글·습지 현신 후 사거리 1 이내 현신 1개를 더 놓고, 이번 턴 카드 사용 한도 +1을 얻습니다.',
+        actions: [
+          {
+            type: 'addPresence',
+            range: 2,
+            requiredTerrains: ['jungle', 'wetland'],
+            label: '정글 또는 습지(사거리 2)에 현신 1개 배치',
+          },
+          { type: 'addPresence', range: 1, label: '사거리 1 이내 추가 현신 1개 배치' },
+          { type: 'extraCardPlay', amount: 1, label: '이번 턴 카드 사용 +1' },
+        ],
+      },
+      {
+        id: 'green_g3',
+        title: '필수 현신 + 능력 카드 1장 + 에너지 +3',
+        description: '정글·습지(사거리 2) 현신 배치 후 새 능력 카드 1장과 에너지 +3을 얻습니다.',
+        actions: [
+          {
+            type: 'addPresence',
+            range: 2,
+            requiredTerrains: ['jungle', 'wetland'],
+            label: '정글 또는 습지(사거리 2)에 현신 1개 배치',
+          },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+          { type: 'gainEnergy', amount: 3, label: '에너지 +3' },
+        ],
+      },
+    ],
+    uniqueCardIds: [
+      'green_fields_choked',
+      'green_gift_proliferation',
+      'green_overgrow_night',
+      'green_stem_flow',
+    ],
+    innatePowers: [
+      {
+        id: 'green_innate_creepers',
+        name: '벽돌을 가르는 덩굴',
+        englishName: 'Creepers Tear Into Mortar',
+        speed: 'slow',
+        targetCondition: { range: 0 },
+        description: '현신이 뿌리내린 구역의 건물을 덩굴로 조여 부숩니다.',
+        thresholds: [
+          {
+            elements: { moon: 1, plant: 2 },
+            description: '달 1, 식물 2: 피해 1',
+            effects: [{ type: 'damage', amount: 1 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { moon: 2, plant: 3 },
+            description: '달 2, 식물 3: 대신 피해 2',
+            effects: [{ type: 'damage', amount: 2 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { moon: 3, plant: 4 },
+            description: '달 3, 식물 4: 대신 피해 3',
+            effects: [{ type: 'damage', amount: 3 }],
+            replacePrevious: true,
+          },
+        ],
+      },
+      {
+        id: 'green_innate_enveloping',
+        name: '세상을 감싸는 신록',
+        englishName: 'All-Enveloping Green',
+        speed: 'fast',
+        targetCondition: { range: 1, requiresSacredSiteOrigin: true },
+        description: '성지 주변에 두꺼운 방어막을 치고 황폐까지 정화합니다.',
+        thresholds: [
+          {
+            elements: { water: 1, plant: 3 },
+            description: '물 1, 식물 3: 방어 2',
+            effects: [{ type: 'defend', amount: 2 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { water: 2, plant: 4 },
+            description: '물 2, 식물 4: 대신 방어 4',
+            effects: [{ type: 'defend', amount: 4 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { water: 3, earth: 1, plant: 5 },
+            description: '물 3, 대지 1, 식물 5: 방어 4 + 황폐 1개 제거',
+            effects: [
+              { type: 'defend', amount: 4 },
+              { type: 'removeBlight', count: 1 },
+            ],
+            replacePrevious: true,
+          },
+        ],
+      },
+    ],
+  },
+
+  thunderspeaker: {
+    id: 'thunderspeaker',
+    name: '천둥의 대변자',
+    englishName: 'Thunderspeaker',
+    complexity: '보통',
+    source: '기본판',
+    themeColor: '#e2e8f0',
+    panelImage: './assets/spirits/thunderspeaker.jpg',
+    portraitImage: './assets/spirits/icon_thunderspeaker.png',
+    diskImage: './assets/tokens/disk_thunderspeaker.png',
+    energyTrackCoords: [
+      { left: 443, top: 155 },
+      { left: 512, top: 155 },
+      { left: 583, top: 155 },
+      { left: 650, top: 155 },
+      { left: 719, top: 155 },
+    ],
+    playsTrackCoords: [
+      { left: 444, top: 245 },
+      { left: 513, top: 245 },
+      { left: 583, top: 245 },
+      { left: 650, top: 245 },
+      { left: 719, top: 245 },
+      { left: 787, top: 245 },
+    ],
+    summary:
+      '다한 원주민과 생사를 함께하며, 다한이 이동할 때 현신이 따라가고 다한 군단을 이끌어 적을 섬멸하는 전투 지휘관 정령입니다.',
+    specialRules: [
+      {
+        title: '다한의 동맹 (Ally of the Dahan)',
+        description: '다한이 다른 구역으로 이동할 때 그곳의 내 현신 1개가 함께 이동합니다.',
+      },
+      {
+        title: '승리를 향한 맹세 (Sworn to Victory)',
+        description: '약탈로 다한이 파괴되면 사거리 1 이내의 내 현신도 파괴된 다한 수만큼 함께 파괴됩니다.',
+      },
+    ],
+    setupInstruction: '다한이 있는 구역 2곳에 현신을 1개씩 배치합니다.',
+    energyTrack: [
+      { value: 1 },
+      { value: 1, element: 'air' },
+      { value: 2 },
+      { value: 2, element: 'fire' },
+      { value: 2, element: 'sun' },
+      { value: 3 },
+    ],
+    cardPlaysTrack: [
+      { value: 1 },
+      { value: 2 },
+      { value: 2 },
+      { value: 3 },
+      { value: 3, reclaimOne: true },
+      { value: 3 },
+      { value: 4 },
+    ],
+    growthOptions: [
+      {
+        id: 'thunder_g1',
+        title: '되찾기 + 능력 카드 2장',
+        description: '버린 카드를 모두 손으로 되찾고, 새로운 능력 카드를 2장이나 획득합니다!',
+        actions: [
+          { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+          { type: 'gainPower', label: '능력 카드 1장 추가 획득' },
+        ],
+      },
+      {
+        id: 'thunder_g2',
+        title: '다한 구역 현신 2개 (사거리 2 + 사거리 1)',
+        description: '다한이 있는 구역에 사거리 2와 사거리 1로 각각 현신 1개씩 배치합니다.',
+        actions: [
+          { type: 'addPresence', range: 2, requiresDahan: true, label: '다한 구역(사거리 2)에 현신 1개' },
+          { type: 'addPresence', range: 1, requiresDahan: true, label: '다한 구역(사거리 1)에 현신 1개' },
+        ],
+      },
+      {
+        id: 'thunder_g3',
+        title: '현신 1 (사거리 1) + 에너지 +4',
+        description: '사거리 1 이내 구역에 현신 1개를 배치하고 에너지 +4를 얻습니다.',
+        actions: [
+          { type: 'addPresence', range: 1, label: '사거리 1 이내 현신 1개 배치' },
+          { type: 'gainEnergy', amount: 4, label: '에너지 +4' },
+        ],
+      },
+    ],
+    uniqueCardIds: [
+      'thunderspeaker_manifestation',
+      'thunderspeaker_sudden_ambush',
+      'thunderspeaker_voice_thunder',
+      'thunderspeaker_words_warning',
+    ],
+    innatePowers: [
+      {
+        id: 'thunderspeaker_innate_gather',
+        name: '전사들을 모으다',
+        englishName: 'Gather the Warriors',
+        speed: 'slow',
+        targetCondition: { range: 1 },
+        description: '동물·바람·태양 원소에 따라 다한 전사들을 대거 집결시키고 출격시킵니다.',
+        thresholds: [
+          {
+            elements: { animal: 1 },
+            description: '동물 1: 다한 최대 2명 모으기 및 다한 최대 2명 밀어내기',
+            effects: [
+              { type: 'gather', allowedTypes: ['dahan'], maxCount: 2 },
+              { type: 'push', allowedTypes: ['dahan'], maxCount: 2 },
+            ],
+            replacePrevious: false,
+          },
+        ],
+      },
+      {
+        id: 'thunderspeaker_innate_assault',
+        name: '맹렬한 돌격을 이끌다',
+        englishName: 'Lead the Furious Assault',
+        speed: 'slow',
+        targetCondition: { range: 0, requiredTargetHas: ['dahan'] },
+        description: '모인 다한 전사들의 수에 비례하여 침략자 건물들을 직접 쳐부숩니다.',
+        thresholds: [
+          {
+            elements: { sun: 2, fire: 1 },
+            description: '태양 2, 불 1: 마을 1개 파괴',
+            effects: [{ type: 'destroy', target: 'town', count: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { sun: 4, fire: 3 },
+            description: '태양 4, 불 3: 추가로 도시 1개 파괴!',
+            effects: [{ type: 'destroy', target: 'city', count: 1 }],
+            replacePrevious: false,
+          },
+        ],
+      },
+    ],
+  },
+
+  bringer: {
+    id: 'bringer',
+    name: '악몽을 부르는 자',
+    englishName: 'Bringer of Dreams and Nightmares',
+    complexity: '높음',
+    source: '기본판',
+    themeColor: '#9333ea',
+    panelImage: './assets/spirits/bringer.jpg',
+    portraitImage: './assets/spirits/icon_bringer.png',
+    diskImage: './assets/tokens/disk_bringer.png',
+    energyTrackCoords: [
+      { left: 452, top: 155 },
+      { left: 522, top: 155 },
+      { left: 592, top: 155 },
+      { left: 662, top: 155 },
+      { left: 732, top: 155 },
+      { left: 802, top: 155 },
+    ],
+    playsTrackCoords: [
+      { left: 452, top: 255 },
+      { left: 522, top: 255 },
+      { left: 592, top: 255 },
+      { left: 662, top: 255 },
+      { left: 732, top: 255 },
+    ],
+    summary:
+      '침략자를 직접 죽이지 못하는 대신, 파괴에 준하는 악몽을 꾸게 만들어 엄청난 공포 카드를 휩쓸어 모으는 특수 정령입니다.',
+    specialRules: [
+      {
+        title: '천 번의 죽음을 꿈꾸다 (To Dream a Thousand Deaths)',
+        description:
+          '당신의 능력으로 침략자를 파괴할 수 없습니다. 대신 파괴될 뻔한 탐험가는 밀어내고(공포 0), 마을은 공포 +2 후 밀어내며, 도시는 공포 +5를 즉시 생성합니다!',
+      },
+    ],
+    setupInstruction: '가장 높은 번호의 사막 구역에 현신 2개(성지)를 배치합니다.',
+    energyTrack: [
+      { value: 2 },
+      { value: 2, element: 'air' },
+      { value: 3 },
+      { value: 3, element: 'moon' },
+      { value: 4 },
+      { value: 4, element: 'moon' }, // 보드상 'Any' 슬롯은 주력 원소 달로 보정 지원
+      { value: 5 },
+    ],
+    cardPlaysTrack: [
+      { value: 2 },
+      { value: 2 },
+      { value: 2 },
+      { value: 3 },
+      { value: 3 },
+      { value: 3, element: 'moon' },
+    ],
+    growthOptions: [
+      {
+        id: 'bringer_g1',
+        title: '되찾기 + 능력 카드 1장',
+        description: '버린 카드를 모두 손으로 되찾고, 새 능력 카드 1장을 획득합니다.',
+        actions: [
+          { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+        ],
+      },
+      {
+        id: 'bringer_g2',
+        title: '카드 1장 되찾기 + 현신 1(사거리0) + 카드 1장',
+        description: '버린 카드 1장을 되찾고, 사거리 0에 현신 1개 배치 후 새 능력 카드 1장을 획득합니다.',
+        actions: [
+          { type: 'reclaimOne', label: '버린 카드 1장 되찾기' },
+          { type: 'addPresence', range: 0, label: '사거리 0 구역에 현신 1개 배치' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+        ],
+      },
+      {
+        id: 'bringer_g3',
+        title: '현신 1 (다한/침략자 사거리 4) + 에너지 +2',
+        description: '다한이나 침략자가 있는 사거리 4 이내 구역에 현신 1개와 에너지 +2를 얻습니다.',
+        actions: [
+          {
+            type: 'addPresence',
+            range: 4,
+            requiresDahanOrInvader: true,
+            label: '다한/침략자 구역(사거리 4)에 현신 1개',
+          },
+          { type: 'gainEnergy', amount: 2, label: '에너지 +2' },
+        ],
+      },
+    ],
+    uniqueCardIds: [
+      'bringer_call_midnight',
+      'bringer_dreams_dahan',
+      'bringer_predatory_nightmares',
+      'bringer_dread_apparitions',
+    ],
+    innatePowers: [
+      {
+        id: 'bringer_innate_dream',
+        name: '정령들이여 꿈을 꾸어라',
+        englishName: 'Spirits May Yet Dream',
+        speed: 'fast',
+        targetCondition: { range: -1, targetSelf: true },
+        description: '꿈의 힘으로 정령에게 공포 기운과 원소 보너스를 불어넣습니다.',
+        thresholds: [
+          {
+            elements: { moon: 2, air: 2 },
+            description: '달 2, 바람 2: 공포 +1 및 에너지 +1',
+            effects: [
+              { type: 'fear', amount: 1 },
+              { type: 'gainEnergy', amount: 1 },
+            ],
+            replacePrevious: false,
+          },
+        ],
+      },
+      {
+        id: 'bringer_innate_terrors',
+        name: '밤의 공포',
+        englishName: 'Night Terrors',
+        speed: 'fast',
+        targetCondition: { range: 0, requiredTargetHas: ['invader'] },
+        description: '현신이 자리 잡은 침략자 구역에 깊은 공포를 심습니다.',
+        thresholds: [
+          {
+            elements: { moon: 1, air: 1 },
+            description: '달 1, 바람 1: 공포 +1',
+            effects: [{ type: 'fear', amount: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { moon: 2, air: 1, fire: 1 },
+            description: '달 2, 바람 1, 불 1: 추가로 공포 +1',
+            effects: [{ type: 'fear', amount: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { moon: 3, air: 2, fire: 1 },
+            description: '달 3, 바람 2, 불 1: 추가로 공포 +1',
+            effects: [{ type: 'fear', amount: 1 }],
+            replacePrevious: false,
+          },
+        ],
+      },
+    ],
+  },
+
+  ocean: {
+    id: 'ocean',
+    name: '굶주린 바다의 손아귀',
+    englishName: "Ocean's Hungry Grasp",
+    complexity: '높음',
+    source: '기본판',
+    themeColor: '#2563eb',
+    panelImage: './assets/spirits/ocean.jpg',
+    portraitImage: './assets/spirits/icon_ocean.png',
+    diskImage: './assets/tokens/disk_ocean.png',
+    energyTrackCoords: [
+      { left: 445, top: 233 },
+      { left: 513, top: 233 },
+      { left: 580, top: 233 },
+      { left: 648, top: 233 },
+      { left: 718, top: 233 },
+      { left: 788, top: 233 },
+    ],
+    playsTrackCoords: [
+      { left: 445, top: 318 },
+      { left: 513, top: 318 },
+      { left: 584, top: 318 },
+      { left: 648, top: 318 },
+      { left: 718, top: 318 },
+    ],
+    summary:
+      '해안가만 활동할 수 있는 대신, 침략자를 바다로 익사(Drown)시켜 체력만큼 에너지를 흡수하는 압도적인 해안 수호자입니다.',
+    specialRules: [
+      {
+        title: '밀려오는 바다 & 익사 (Ocean in Play & Drowning)',
+        description:
+          '현신은 해안 구역에만 둘 수 있습니다. 해안에서 침략자를 바다로 밀어내거나 익사시키면 즉시 파괴되고 체력(탐험가1/마을2/도시3)당 에너지 1을 얻습니다!',
+      },
+    ],
+    setupInstruction: '해안 구역(1번, 3번)에 현신 1개씩 총 2개를 배치하여 바다의 손아귀를 펼칩니다.',
+    energyTrack: [
+      { value: 0 },
+      { value: 0, element: 'moon' },
+      { value: 0, element: 'water' },
+      { value: 1 },
+      { value: 1, element: 'earth' },
+      { value: 1, element: 'water' },
+      { value: 2 },
+    ],
+    cardPlaysTrack: [
+      { value: 1 },
+      { value: 2 },
+      { value: 2 },
+      { value: 3 },
+      { value: 4 },
+      { value: 5 },
+    ],
+    growthOptions: [
+      {
+        id: 'ocean_g1',
+        title: '되찾기 + 카드 1장 + 에너지 +2',
+        description: '버린 카드를 모두 손으로 되찾고, 능력 카드 1장을 획득하며, 에너지 +2를 얻습니다.',
+        actions: [
+          { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+          { type: 'gainEnergy', amount: 2, label: '에너지 +2' },
+        ],
+      },
+      {
+        id: 'ocean_g2',
+        title: '해안 현신 2개 배치 + 에너지 +1',
+        description: '해안 구역에 현신 2개를 배치하고 에너지 +1을 얻습니다.',
+        actions: [
+          { type: 'addPresence', range: 1, requiresCoastal: true, label: '해안 구역에 현신 1개' },
+          { type: 'addPresence', range: 2, requiresCoastal: true, label: '해안 구역에 현신 1개 추가' },
+          { type: 'gainEnergy', amount: 1, label: '에너지 +1' },
+        ],
+      },
+      {
+        id: 'ocean_g3',
+        title: '능력 카드 1장 + 해안 현신 1 (사거리 1)',
+        description: '새 능력 카드 1장을 획득하고 사거리 1 해안 구역에 현신 1개를 배치합니다.',
+        actions: [
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+          { type: 'addPresence', range: 1, requiresCoastal: true, label: '사거리 1 해안 구역에 현신 1개' },
+        ],
+      },
+    ],
+    uniqueCardIds: [
+      'ocean_call_deeps',
+      'ocean_grasping_tide',
+      'ocean_swallow_land_dwellers',
+      'ocean_tidal_boon',
+    ],
+    innatePowers: [
+      {
+        id: 'ocean_innate_ships',
+        name: '배들을 산산조각 내다',
+        englishName: 'Pound Ships to Splinters',
+        speed: 'fast',
+        targetCondition: { range: 0, requiredTargetHas: ['coastal'] },
+        description: '폭풍우 치는 파도로 해안의 침략선들을 부숴 큰 공포를 줍니다.',
+        thresholds: [
+          {
+            elements: { moon: 1, air: 1, water: 2 },
+            description: '달 1, 바람 1, 물 2: 공포 +1',
+            effects: [{ type: 'fear', amount: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { moon: 2, air: 1, water: 3 },
+            description: '달 2, 바람 1, 물 3: 추가로 공포 +1',
+            effects: [{ type: 'fear', amount: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { moon: 3, air: 2, water: 4 },
+            description: '달 3, 바람 2, 물 4: 추가로 공포 +2',
+            effects: [{ type: 'fear', amount: 2 }],
+            replacePrevious: false,
+          },
+        ],
+      },
+      {
+        id: 'ocean_innate_shore',
+        name: '바다가 해안을 부수다',
+        englishName: 'Ocean Breaks the Shore',
+        speed: 'slow',
+        targetCondition: { range: 0, requiredTargetHas: ['coastal'] },
+        description: '해안 구역의 마을과 도시를 통째로 바닷속에 수장시킵니다.',
+        thresholds: [
+          {
+            elements: { water: 2, earth: 1 },
+            description: '물 2, 대지 1: 마을 1개 익사(에너지+2)',
+            effects: [{ type: 'drown', target: 'town', count: 1 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { water: 3, earth: 2 },
+            description: '물 3, 대지 2: 대신 도시 1개 익사(에너지+3)',
+            effects: [{ type: 'drown', target: 'city', count: 1 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { water: 4, earth: 3 },
+            description: '물 4, 대지 3: 추가로 마을/도시 1개 익사',
+            effects: [
+              { type: 'drown', target: 'city', count: 1 },
+              { type: 'drown', target: 'town', count: 1 },
+            ],
+            replacePrevious: true,
+          },
+        ],
+      },
+    ],
+  },
+
+  keeper: {
+    id: 'keeper',
+    name: '금지된 야생의 수호자',
+    englishName: 'Keeper of the Forbidden Wilds',
+    complexity: '보통',
+    source: '가지와 발톱',
+    themeColor: '#db2777',
+    panelImage: './assets/spirits/keeper.jpg',
+    portraitImage: './assets/spirits/icon_keeper.png',
+    diskImage: './assets/tokens/disk_keeper.png',
+    energyTrackCoords: [
+      { left: 445, top: 156 },
+      { left: 511, top: 156 },
+      { left: 580, top: 156 },
+      { left: 647, top: 156 },
+      { left: 715, top: 156 },
+      { left: 783, top: 156 },
+      { left: 851, top: 156 },
+    ],
+    playsTrackCoords: [
+      { left: 443, top: 253 },
+      { left: 513, top: 253 },
+      { left: 578, top: 253 },
+      { left: 648, top: 253 },
+      { left: 718, top: 253 },
+    ],
+    summary:
+      '압도적인 에너지 트랙 성장(최대 9!)과 덤불(Wilds) 토큰을 펼쳐 침략자의 발을 묶고 성지로 응징하는 가지와 발톱 확장 정령입니다.',
+    specialRules: [
+      {
+        title: '금지된 땅 (Forbidden Ground)',
+        description: '내 성지가 새롭게 세워질 때 그 구역의 다한들을 인접 구역으로 밀어내어 원주민조차 범접할 수 없는 숲을 만듭니다.',
+      },
+    ],
+    setupInstruction: '가장 높은 번호의 정글 구역에 현신 1개와 덤불(Wilds) 토큰 1개를 배치합니다.',
+    energyTrack: [
+      { value: 2 },
+      { value: 2, element: 'sun' },
+      { value: 4 },
+      { value: 5 },
+      { value: 5, element: 'plant' },
+      { value: 7 },
+      { value: 8 },
+      { value: 9 },
+    ],
+    cardPlaysTrack: [
+      { value: 1 },
+      { value: 2 },
+      { value: 2 },
+      { value: 3 },
+      { value: 4 },
+      { value: 5, reclaimOne: true },
+    ],
+    growthOptions: [
+      {
+        id: 'keeper_g1',
+        title: '되찾기 + 에너지 +1 + 능력 카드 1장',
+        description: '실물 보드 조합 ①+②: 버린 카드 모두 되찾기, 에너지 +1, 새 능력 카드 1장을 획득합니다.',
+        actions: [
+          { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
+          { type: 'gainEnergy', amount: 1, label: '에너지 +1' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+        ],
+      },
+      {
+        id: 'keeper_g2',
+        title: '현신 1(덤불/현신 사거리3) + 에너지 +1 + 카드 1장',
+        description: '실물 보드 조합 ②+③: 능력 카드 1장 획득 + 사거리 3 현신 1개 배치 + 에너지 +1.',
+        actions: [
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
+          { type: 'addPresence', range: 3, label: '사거리 3 이내 현신 1개 배치' },
+          { type: 'gainEnergy', amount: 1, label: '에너지 +1' },
+        ],
+      },
+      {
+        id: 'keeper_g3',
+        title: '폭풍 성장: 현신 2개(사거리3 + 무황폐 사거리3) + 에너지 -2',
+        description: '실물 보드 조합 ③+④ (에너지 3 소모→+1 정산): 현신 2개 연속 배치! (무황폐 제한)',
+        actions: [
+          { type: 'addPresence', range: 3, label: '사거리 3 이내 현신 1개 배치' },
+          {
+            type: 'addPresence',
+            range: 3,
+            requiresNoBlight: true,
+            label: '황폐 없는 구역(사거리 3)에 현신 1개 추가',
+          },
+          { type: 'gainEnergy', amount: -2, label: '에너지 정산 (-3 비용 +1 수입)' },
+        ],
+      },
+    ],
+    uniqueCardIds: [
+      'keeper_boon_growing_power',
+      'keeper_regrow_roots',
+      'keeper_sacrosanct_wilderness',
+      'keeper_towering_wrath',
+    ],
+    innatePowers: [
+      {
+        id: 'keeper_innate_punish',
+        name: '침입자들을 응징하다',
+        englishName: 'Punish Those Who Trespass',
+        speed: 'slow',
+        targetCondition: { range: 0 },
+        description: '성지 깊은 곳까지 발을 들인 침략자에게 숲의 강력한 응징을 내립니다.',
+        thresholds: [
+          {
+            elements: { sun: 2, fire: 1, plant: 2 },
+            description: '태양 2, 불 1, 식물 2: 피해 2',
+            effects: [{ type: 'damage', amount: 2 }],
+            replacePrevious: true,
+          },
+          {
+            elements: { sun: 2, fire: 2, plant: 3 },
+            description: '태양 2, 불 2, 식물 3: 대신 피해 4',
+            effects: [{ type: 'damage', amount: 4 }],
+            replacePrevious: true,
+          },
+        ],
+      },
+      {
+        id: 'keeper_innate_wilds',
+        name: '퍼져나가는 야생',
+        englishName: 'Spreading Wilds',
+        speed: 'slow',
+        targetCondition: { range: 1, requiredTargetHas: ['noBlight'] },
+        description: '황폐 없는 구역에서 탐험가를 몰아내고 덤불(Wilds)을 자라게 합니다.',
+        thresholds: [
+          {
+            elements: { sun: 2 },
+            description: '태양 2: 탐험가 1명 밀어내기',
+            effects: [{ type: 'push', allowedTypes: ['explorer'], maxCount: 1 }],
+            replacePrevious: false,
+          },
+          {
+            elements: { plant: 1 },
+            description: '식물 1: 덤불(Wilds) 토큰 1개 추가',
+            effects: [{ type: 'addToken', token: 'wilds', count: 1 }],
+            replacePrevious: false,
+          },
+        ],
+      },
+    ],
+  },
 };

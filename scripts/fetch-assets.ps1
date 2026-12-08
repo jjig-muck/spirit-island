@@ -34,21 +34,39 @@ function Download-Asset {
   }
 }
 
-Write-Output "1. 정령 보드 · 초상화 · 디스크 다운로드 중..."
+Write-Output "1. 정령 보드 · 초상화 · 디스크 (10종 전체) 다운로드 중..."
 $pbpBase = "https://raw.githubusercontent.com/nathanj/spirit-island-pbp/master/pbf/static/pbf"
 $spiritFiles = @{
-  "spirits\earth.jpg"           = "$pbpBase/earth.jpg"
-  "spirits\lightning.jpg"       = "$pbpBase/lightning.jpg"
-  "spirits\river.jpg"           = "$pbpBase/river.jpg"
-  "spirits\fangs.jpg"           = "$pbpBase/fangs.jpg"
-  "spirits\icon_earth.png"      = "$pbpBase/spirit-icon-Earth.png"
-  "spirits\icon_lightning.png"  = "$pbpBase/spirit-icon-Lightning.png"
-  "spirits\icon_river.png"      = "$pbpBase/spirit-icon-River.png"
-  "spirits\icon_fangs.png"      = "$pbpBase/spirit-icon-Fangs.png"
-  "tokens\disk_earth.png"       = "$pbpBase/disk_brown.png"
-  "tokens\disk_lightning.png"   = "$pbpBase/disk_yellow.png"
-  "tokens\disk_river.png"       = "$pbpBase/disk_cyan.png"
-  "tokens\disk_fangs.png"       = "$pbpBase/disk_orange.png"
+  "spirits\earth.jpg"              = "$pbpBase/earth.jpg"
+  "spirits\lightning.jpg"          = "$pbpBase/lightning.jpg"
+  "spirits\river.jpg"              = "$pbpBase/river.jpg"
+  "spirits\fangs.jpg"              = "$pbpBase/fangs.jpg"
+  "spirits\shadows.jpg"            = "$pbpBase/shadows.jpg"
+  "spirits\green.jpg"              = "$pbpBase/green.jpg"
+  "spirits\thunderspeaker.jpg"     = "$pbpBase/thunderspeaker.jpg"
+  "spirits\bringer.jpg"            = "$pbpBase/bringer.jpg"
+  "spirits\ocean.jpg"              = "$pbpBase/ocean.jpg"
+  "spirits\keeper.jpg"             = "$pbpBase/keeper.jpg"
+  "spirits\icon_earth.png"         = "$pbpBase/spirit-icon-Earth.png"
+  "spirits\icon_lightning.png"     = "$pbpBase/spirit-icon-Lightning.png"
+  "spirits\icon_river.png"         = "$pbpBase/spirit-icon-River.png"
+  "spirits\icon_fangs.png"         = "$pbpBase/spirit-icon-Fangs.png"
+  "spirits\icon_shadows.png"       = "$pbpBase/spirit-icon-Shadows.png"
+  "spirits\icon_green.png"         = "$pbpBase/spirit-icon-Green.png"
+  "spirits\icon_thunderspeaker.png"= "$pbpBase/spirit-icon-Thunderspeaker.png"
+  "spirits\icon_bringer.png"       = "$pbpBase/spirit-icon-Bringer.png"
+  "spirits\icon_ocean.png"         = "$pbpBase/spirit-icon-Ocean.png"
+  "spirits\icon_keeper.png"        = "$pbpBase/spirit-icon-Keeper.png"
+  "tokens\disk_earth.png"          = "$pbpBase/disk_brown.png"
+  "tokens\disk_lightning.png"      = "$pbpBase/disk_yellow.png"
+  "tokens\disk_river.png"          = "$pbpBase/disk_cyan.png"
+  "tokens\disk_fangs.png"          = "$pbpBase/disk_orange.png"
+  "tokens\disk_shadows.png"        = "$pbpBase/disk_red.png"
+  "tokens\disk_green.png"          = "$pbpBase/disk_green.png"
+  "tokens\disk_thunderspeaker.png" = "$pbpBase/disk_white.png"
+  "tokens\disk_bringer.png"        = "$pbpBase/disk_purple.png"
+  "tokens\disk_ocean.png"          = "$pbpBase/disk_blue.png"
+  "tokens\disk_keeper.png"         = "$pbpBase/disk_pink.png"
 }
 foreach ($kv in $spiritFiles.GetEnumerator()) {
   Download-Asset -Url $kv.Value -OutPath (Join-Path $assetsDir $kv.Key)
@@ -84,10 +102,12 @@ foreach ($kv in $iconFiles.GetEnumerator()) {
   Download-Asset -Url $kv.Value -OutPath (Join-Path $assetsDir $kv.Key)
 }
 
-Write-Output "3. 실물 섬 보드 A · B 다운로드 및 1200x803 RGBA PNG 리사이즈 중..."
+Write-Output "3. 실물 섬 보드 A · B · C · D 다운로드 및 1200x803 RGBA PNG 리사이즈 중..."
 $boardSources = @{
   "boards\board_A.png" = "https://steamusercontent-a.akamaihd.net/ugc/2308721072245056835/6AD4A0AD972B5E1E9F068D15564B26CAB74316A5/"
   "boards\board_B.png" = "https://steamusercontent-a.akamaihd.net/ugc/2308721072245059248/465BF72B0A091AFFD64731757DBB55430D574CA0/"
+  "boards\board_C.png" = "https://steamusercontent-a.akamaihd.net/ugc/2308721072245060182/C5A69D9CCC2E748DD080FA36226E67F3DBCADC0A/"
+  "boards\board_D.png" = "https://steamusercontent-a.akamaihd.net/ugc/2308721072245061067/615CED9200F4FC7C2C26F9277C5DDCA686D81C76/"
 }
 foreach ($kv in $boardSources.GetEnumerator()) {
   $outPath = Join-Path $assetsDir $kv.Key
@@ -112,12 +132,13 @@ foreach ($kv in $boardSources.GetEnumerator()) {
   $ms.Dispose()
 }
 
-Write-Output "4. 공식 능력 카드 48장 다운로드 중..."
+Write-Output "4. 공식 능력 카드 다운로드 중..."
 $cardsText = Get-Content (Join-Path $root "src\data\cards.ts") -Raw
 $cardBlocks = [regex]::Matches($cardsText, "id:\s*'([^']+)'[\s\S]{1,120}?englishName:\s*(?:'([^']+)'|`"`([^`"]+)`")")
 $powerOverrides = @{
   "minor_gold_disease"         = "golds_allure"
   "major_pillars_living_flame" = "pillar_of_living_flame"
+  "ocean_swallow_land_dwellers"= "swallow_the_landdwellers"
 }
 $sickBase = "https://sick.oberien.de/imgs"
 $powerCount = 0
@@ -132,6 +153,38 @@ foreach ($m in $cardBlocks) {
   $outPath = Join-Path $assetsDir "cards\powers\$cid.webp"
   Download-Asset -Url "$sickBase/powers/$slug.webp" -OutPath $outPath
   $powerCount++
+}
+
+# 신규 정령 6종 고유 카드 24장 명시 다운로드 (cards.ts 등록 여부와 무관하게 사전 확보)
+$extraUniqueCards = @{
+  "shadows_concealing_shadows"      = "concealing_shadows"
+  "shadows_crops_wither"            = "crops_wither_and_fade"
+  "shadows_favors_called_due"       = "favors_called_due"
+  "shadows_mantle_of_dread"         = "mantle_of_dread"
+  "green_fields_choked"             = "fields_choked_with_growth"
+  "green_gift_proliferation"        = "gift_of_proliferation"
+  "green_overgrow_night"            = "overgrow_in_a_night"
+  "green_stem_flow"                 = "stem_the_flow_of_fresh_water"
+  "thunderspeaker_manifestation"    = "manifestation_of_power_and_glory"
+  "thunderspeaker_sudden_ambush"    = "sudden_ambush"
+  "thunderspeaker_voice_thunder"    = "voice_of_thunder"
+  "thunderspeaker_words_warning"    = "words_of_warning"
+  "bringer_call_midnight"           = "call_on_midnights_dream"
+  "bringer_dreams_dahan"            = "dreams_of_the_dahan"
+  "bringer_predatory_nightmares"    = "predatory_nightmares"
+  "bringer_dread_apparitions"       = "dread_apparitions"
+  "ocean_call_deeps"                = "call_of_the_deeps"
+  "ocean_grasping_tide"             = "grasping_tide"
+  "ocean_swallow_land_dwellers"     = "swallow_the_landdwellers"
+  "ocean_tidal_boon"                = "tidal_boon"
+  "keeper_boon_growing_power"       = "boon_of_growing_power"
+  "keeper_regrow_roots"             = "regrow_from_roots"
+  "keeper_sacrosanct_wilderness"    = "sacrosanct_wilderness"
+  "keeper_towering_wrath"           = "towering_wrath"
+}
+foreach ($kv in $extraUniqueCards.GetEnumerator()) {
+  $outPath = Join-Path $assetsDir "cards\powers\$($kv.Key).webp"
+  Download-Asset -Url "$sickBase/powers/$($kv.Value).webp" -OutPath $outPath
 }
 
 Write-Output "5. 공포 카드 12장 · 사건 카드 10장 · 역병 카드 3장 다운로드 중..."

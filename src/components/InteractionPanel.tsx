@@ -4,6 +4,7 @@ import { SPIRITS } from '../data/spirits';
 import { countPiecesOnLand } from '../engine/gameEngine';
 import { formatLandRef } from '../engine/helpers';
 import type { GameState, PieceGroupType } from '../types/game';
+import { LocalizedEventCardImg } from './LocalizedSpecialCard';
 import { PowerCardTile } from './PowerCardTile';
 
 interface InteractionPanelProps {
@@ -254,29 +255,30 @@ export const InteractionPanel: React.FC<InteractionPanelProps> = ({
     );
   }
 
-  // 7. 파괴 대상 선택
+  // 7. 파괴(또는 바다 익사) 대상 선택
   if (interaction.type === 'resolve_destroy_choice') {
     const land = state.lands.find((l) => l.id === interaction.landId);
     if (!land) return null;
+    const verb = interaction.isDrown ? '익사' : '파괴';
     return (
       <div className="interaction-card border-red">
         <div className="interaction-title">
-          💥 [{interaction.powerName}] {formatLandRef(land)} 파괴 대상 (남음: {interaction.remainingCount})
+          {interaction.isDrown ? '🌊' : '💥'} [{interaction.powerName}] {formatLandRef(land)} {verb} 대상 (남음: {interaction.remainingCount})
         </div>
         <div className="interaction-row-btns" style={{ marginTop: '8px' }}>
           {land.explorers.length > 0 && (
             <button onClick={() => onApplyDestroy('explorer')} className="choice-btn">
-              👤 탐험가 파괴
+              👤 탐험가 {verb}{interaction.isDrown ? ' (에너지+1)' : ''}
             </button>
           )}
           {land.towns.length > 0 && (
             <button onClick={() => onApplyDestroy('town')} className="choice-btn">
-              🏠 마을 파괴 (공포+1)
+              🏠 마을 {verb} (공포+1{interaction.isDrown ? ', 에너지+2' : ''})
             </button>
           )}
           {interaction.target === 'anyInvader' && land.cities.length > 0 && (
             <button onClick={() => onApplyDestroy('city')} className="choice-btn">
-              🏰 도시 파괴 (공포+2)
+              🏰 도시 {verb} (공포+2{interaction.isDrown ? ', 에너지+3' : ''})
             </button>
           )}
         </div>
@@ -320,11 +322,24 @@ export const InteractionPanel: React.FC<InteractionPanelProps> = ({
             {interaction.allowedTypes.map((pt) => {
               const cnt = countPiecesOnLand(land, pt);
               if (cnt === 0) return null;
+              const canDrownInOcean =
+                state.spirits.some((sp) => sp.id === 'ocean') &&
+                land.isCoastal &&
+                (pt === 'explorer' || pt === 'town' || pt === 'city');
               return (
                 <div key={pt} className="interaction-row-btns" style={{ alignItems: 'center' }}>
                   <span style={{ fontSize: '12px', fontWeight: 700, minWidth: '85px' }}>
                     {labels[pt]} ({cnt}):
                   </span>
+                  {canDrownInOcean && (
+                    <button
+                      onClick={() => onMovePushGather(pt, -1)}
+                      className="mini-action-btn"
+                      style={{ background: '#1d4ed8', borderColor: '#60a5fa' }}
+                    >
+                      🌊 바다로 익사!
+                    </button>
+                  )}
                   {adjLands.map((adj) => (
                     <button
                       key={adj.id}
@@ -368,15 +383,14 @@ export const InteractionPanel: React.FC<InteractionPanelProps> = ({
     );
   }
 
-  // 9. 가지와 발톱 사건 카드 해결 (실물 사건 카드 이미지 포함)
+  // 9. 가지와 발톱 사건 카드 해결 (한글화된 실물 사건 카드 이미지 포함)
   if (interaction.type === 'resolve_event_card') {
     const { eventCard, step } = interaction;
     return (
       <div className="interaction-card border-orange">
         <div className="event-layout-row">
-          <img
-            src={eventCard.image}
-            alt={eventCard.name}
+          <LocalizedEventCardImg
+            card={eventCard}
             className="event-card-img"
           />
           <div style={{ flex: 1, minWidth: '220px' }}>

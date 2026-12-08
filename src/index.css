@@ -1,5 +1,7 @@
 :root {
   font-family: 'Pretendard', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  --font-card-title: 'Noto Serif KR', 'Gowun Batang', serif;
+  --font-card-body: 'Gowun Batang', 'Noto Serif KR', serif;
   line-height: 1.45;
   font-weight: 400;
   color: #f1f5f9;
@@ -1025,13 +1027,15 @@ button:disabled {
   position: absolute;
   right: 8px;
   bottom: 8px;
+  z-index: 8;
   padding: 4px 9px;
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   color: #f8fafc;
   font-size: 11px;
   font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 .spirit-board-caption {
@@ -1265,10 +1269,614 @@ button:disabled {
   }
 
   .event-card-img {
-    width: 110px;
+    width: 118px;
   }
 
   .real-cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ================= 실물 카드 & 정령 보드 한글판 조판 오버레이 ================= */
+.spirit-board-canvas {
+  container-type: inline-size;
+}
+
+.real-card-full-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 300 / 420;
+  overflow: hidden;
+  background: #1c130c;
+  container-type: inline-size;
+}
+
+.real-card-full-frame.is-modal-frame {
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.real-card-full-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+}
+
+.real-card-footer-wrap {
+  padding: 6px 7px;
+  background: rgba(15, 23, 42, 0.96);
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+/* 능력 카드 상단 타이틀 배너 (좌측 에너지 비용 원 0~24% 제외) */
+.ko-card-title-banner {
+  position: absolute;
+  top: 3.1%;
+  left: 24%;
+  right: 4.5%;
+  height: 10.6%;
+  background: linear-gradient(135deg, #866341 0%, #6d4f32 52%, #856342 100%);
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
+  border-top-right-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3.2cqw;
+  pointer-events: none;
+}
+
+.ko-card-title-text {
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(9px, 5.9cqw, 20px);
+  line-height: 1.12;
+  color: #ffffff;
+  text-align: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  word-break: keep-all;
+  letter-spacing: -0.02em;
+}
+
+/* 중단 속도/사거리/대상 헤더 라벨 */
+.ko-card-meta-header {
+  position: absolute;
+  top: 49.3%;
+  left: 22.1%;
+  right: 4.5%;
+  height: 3.4%;
+  background: linear-gradient(180deg, rgba(66, 52, 34, 0.95) 0%, rgba(50, 39, 25, 0.96) 100%);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ko-card-meta-header span {
+  font-family: var(--font-card-title);
+  font-weight: 700;
+  font-size: clamp(6px, 3.6cqw, 12px);
+  color: #f8f1dc;
+  letter-spacing: 0.02em;
+}
+
+/* 느린 능력 → 빠른 능력 전환 시 속도 칸 오버레이 */
+.ko-card-speed-converted {
+  position: absolute;
+  top: 52.8%;
+  left: 22.2%;
+  width: 24.4%;
+  height: 6.1%;
+  background: linear-gradient(180deg, #faf2db 0%, #efe1bd 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ko-card-speed-converted img {
+  width: 62%;
+  height: 75%;
+  object-fit: contain;
+}
+
+/* 대상 칸 한글 박스 (속도/사거리 아이콘은 원본 유지) */
+.ko-card-target-box {
+  position: absolute;
+  top: 52.7%;
+  left: 70.6%;
+  right: 4.6%;
+  height: 6.2%;
+  background: linear-gradient(180deg, #faf2dc 0%, #f0e2bf 100%);
+  border-left: 1px solid rgba(112, 87, 56, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1cqw;
+  pointer-events: none;
+}
+
+.ko-card-target-box span {
+  font-family: var(--font-card-title);
+  font-weight: 700;
+  font-size: clamp(7px, 4cqw, 13px);
+  color: #1f170f;
+  text-align: center;
+  line-height: 1.08;
+  word-break: keep-all;
+}
+
+/* 하단 양피지 효과 본문 박스 (작가 크레딧 94.6%~100%는 보존) */
+.ko-card-effect-box {
+  position: absolute;
+  top: 59.1%;
+  left: 22.1%;
+  right: 4.5%;
+  bottom: 5.4%;
+  background: linear-gradient(180deg, #fcf8ea 0%, #f7eed6 60%, #efe2bf 100%);
+  box-shadow: inset 0 1px 0 rgba(120, 92, 56, 0.28);
+  padding: 2.8cqw 3cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1.8cqw;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ko-card-effect-body {
+  font-family: var(--font-card-body);
+  font-weight: 700;
+  font-size: clamp(7.5px, 4.45cqw, 14px);
+  line-height: 1.32;
+  color: #18110b;
+  word-break: keep-all;
+}
+
+.ko-card-threshold-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+}
+
+.ko-card-threshold-rule {
+  width: 78%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #8b5a2b, transparent);
+}
+
+.ko-card-threshold-text {
+  font-family: var(--font-card-body);
+  font-weight: 700;
+  font-size: clamp(7px, 4cqw, 12.5px);
+  line-height: 1.26;
+  color: #6b1d3a;
+  word-break: keep-all;
+}
+
+/* 문장 인라인 공식 아이콘 */
+.inline-token-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16em;
+  vertical-align: baseline;
+  font-weight: 800;
+}
+
+.card-inline-icon {
+  width: 1.05em;
+  height: 1.05em;
+  object-fit: contain;
+  vertical-align: -0.15em;
+  display: inline-block;
+}
+
+/* ================= 공포 · 사건 · 역병 특수 카드 한글 오버레이 ================= */
+.special-card-frame {
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+.ko-special-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ko-fear-title {
+  position: absolute;
+  top: 2.8%;
+  left: 5%;
+  right: 5%;
+  height: 8.8%;
+  background: linear-gradient(135deg, #876442 0%, #6b4d31 100%);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(8px, 6.2cqw, 16px);
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.ko-fear-body {
+  position: absolute;
+  top: 12.5%;
+  left: 5.5%;
+  right: 5.5%;
+  bottom: 5.5%;
+  background: rgba(247, 237, 211, 0.94);
+  border-radius: 4px;
+  padding: 2.5cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  gap: 1.5cqw;
+}
+
+.ko-fear-tier {
+  font-family: var(--font-card-body);
+  font-size: clamp(6.5px, 4.1cqw, 12px);
+  line-height: 1.24;
+  color: #291f14;
+  padding: 1.2cqw 1.8cqw;
+  border-radius: 3px;
+  border-left: 2px solid #94a3b8;
+  word-break: keep-all;
+}
+
+.ko-fear-tier.active {
+  background: rgba(168, 85, 247, 0.18);
+  border-left-color: #7c3aed;
+  font-weight: 700;
+  color: #1a0d2e;
+}
+
+.ko-event-title {
+  position: absolute;
+  top: 4.5%;
+  left: 6%;
+  right: 6%;
+  height: 7.5%;
+  background: #f5f0e2;
+  border-bottom: 1px solid #8b6a46;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(7.5px, 5.4cqw, 15px);
+  color: #2d1e10;
+}
+
+.ko-event-body {
+  position: absolute;
+  top: 12.2%;
+  left: 5.5%;
+  right: 5.5%;
+  height: 62%;
+  background: rgba(250, 245, 232, 0.96);
+  padding: 2cqw 2.4cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqw;
+  overflow: hidden;
+}
+
+.ko-event-story {
+  font-family: var(--font-card-body);
+  font-size: clamp(6px, 3.5cqw, 11px);
+  color: #473623;
+  line-height: 1.22;
+}
+
+.ko-event-choice {
+  font-family: var(--font-card-body);
+  font-size: clamp(6px, 3.6cqw, 11px);
+  color: #1e160d;
+  line-height: 1.2;
+}
+
+.ko-event-bottom {
+  position: absolute;
+  left: 5.5%;
+  right: 5.5%;
+  bottom: 4.5%;
+  height: 21%;
+  background: rgba(232, 217, 118, 0.94);
+  padding: 1.6cqw 2.2cqw;
+  font-family: var(--font-card-body);
+  font-size: clamp(5.8px, 3.4cqw, 10.5px);
+  color: #1f170c;
+  line-height: 1.2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1cqw;
+}
+
+.ko-blight-header {
+  position: absolute;
+  top: 4.5%;
+  left: 6%;
+  right: 6%;
+  height: 13%;
+  background: #ede1c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(8px, 7cqw, 16px);
+  color: #3b443c;
+}
+
+.ko-blight-sub {
+  position: absolute;
+  top: 18.8%;
+  left: 5%;
+  right: 5%;
+  height: 16%;
+  background: rgba(210, 203, 198, 0.94);
+  padding: 1.2cqw 2cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-card-body);
+  font-size: clamp(5.5px, 3.5cqw, 10px);
+  color: #111;
+  line-height: 1.15;
+}
+
+.ko-blight-footer {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 12%;
+  background: rgba(246, 239, 222, 0.9);
+  border-radius: 3px;
+  padding: 1.5cqw 2cqw;
+  text-align: center;
+  font-family: var(--font-card-body);
+  font-weight: 700;
+  font-size: clamp(5.5px, 3.4cqw, 10px);
+  color: #1f170c;
+}
+
+/* ================= 실물 정령 보드(957x630) 한글판 오버레이 ================= */
+.ko-spirit-growth-header {
+  position: absolute;
+  top: 1.5%;
+  left: 39.2%;
+  min-width: 24%;
+  padding: 0.35cqw 1.2cqw;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #faf0ca 0%, #efdba1 100%);
+  border: 1px solid rgba(110, 78, 34, 0.48);
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(7.5px, 1.55cqw, 15px);
+  color: #271b0e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ko-spirit-presence-header {
+  position: absolute;
+  left: 39.2%;
+  min-width: 30%;
+  padding: 0.3cqw 1.0cqw;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #faf0ca 0%, #efdba1 100%);
+  border: 1px solid rgba(110, 78, 34, 0.48);
+  font-family: var(--font-card-title);
+  font-weight: 800;
+  font-size: clamp(7px, 1.35cqw, 13px);
+  color: #271b0e;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.ko-spirit-left-panel {
+  position: absolute;
+  left: 1.4%;
+  width: 36.8%;
+  bottom: 2.6%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.45cqw;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ko-spirit-name-banner {
+  background: linear-gradient(90deg, rgba(24, 19, 15, 0.94) 0%, rgba(44, 34, 24, 0.9) 85%, rgba(44, 34, 24, 0.4) 100%);
+  border-left: 3px solid #f59e0b;
+  padding: 0.55cqw 1.1cqw;
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(8.5px, 2.05cqw, 20px);
+  line-height: 1.15;
+  color: #fef3c7;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  border-radius: 3px;
+}
+
+.ko-spirit-special-box {
+  background: linear-gradient(180deg, rgba(248, 240, 217, 0.95) 0%, rgba(235, 222, 187, 0.95) 100%);
+  border: 1px solid rgba(114, 82, 41, 0.48);
+  border-radius: 4px;
+  padding: 0.7cqw 0.95cqw;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.ko-spirit-sec-heading {
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(7px, 1.35cqw, 13px);
+  color: #452811;
+  border-bottom: 1px solid rgba(114, 82, 41, 0.32);
+  padding-bottom: 0.25cqw;
+  margin-bottom: 0.35cqw;
+}
+
+.ko-spirit-special-item + .ko-spirit-special-item {
+  margin-top: 0.4cqw;
+}
+
+.ko-spirit-special-title {
+  font-family: var(--font-card-title);
+  font-weight: 800;
+  font-size: clamp(6.5px, 1.2cqw, 12px);
+  color: #7c2d12;
+  line-height: 1.15;
+}
+
+.ko-spirit-special-desc {
+  font-family: var(--font-card-body);
+  font-weight: 700;
+  font-size: clamp(6px, 1.12cqw, 11.2px);
+  color: #1f170f;
+  line-height: 1.24;
+  word-break: keep-all;
+}
+
+.ko-spirit-innate-panel {
+  position: absolute;
+  left: 39.2%;
+  right: 1.4%;
+  bottom: 2.6%;
+  background: linear-gradient(180deg, rgba(249, 241, 219, 0.96) 0%, rgba(237, 224, 190, 0.96) 100%);
+  border: 1px solid rgba(114, 82, 41, 0.48);
+  border-radius: 4px;
+  padding: 0.65cqw 0.95cqw;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.ko-spirit-innate-grid.one-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqw;
+  flex: 1;
+}
+
+.ko-spirit-innate-grid.two-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8cqw;
+  flex: 1;
+}
+
+.ko-spirit-innate-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3cqw;
+}
+
+.ko-spirit-innate-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4cqw;
+  background: rgba(116, 86, 46, 0.16);
+  border-bottom: 1px solid rgba(116, 86, 46, 0.35);
+  padding: 0.2cqw 0.45cqw;
+  border-radius: 3px;
+}
+
+.ko-spirit-innate-head img {
+  width: clamp(10px, 1.4cqw, 15px);
+  height: clamp(10px, 1.4cqw, 15px);
+  object-fit: contain;
+}
+
+.ko-spirit-innate-name {
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(6.5px, 1.22cqw, 12px);
+  color: #291c0e;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ko-spirit-innate-range {
+  font-family: var(--font-card-body);
+  font-weight: 700;
+  font-size: clamp(5.8px, 1.05cqw, 10.5px);
+  color: #5b3b1a;
+  white-space: nowrap;
+}
+
+.ko-spirit-innate-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25cqw;
+}
+
+.ko-spirit-innate-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45cqw;
+  padding: 0.2cqw 0.35cqw;
+  border-radius: 3px;
+}
+
+.ko-spirit-innate-row.is-met {
+  background: rgba(168, 85, 247, 0.15);
+}
+
+.ko-spirit-innate-row.is-best {
+  background: rgba(168, 85, 247, 0.26);
+  box-shadow: inset 0 0 0 1px rgba(126, 34, 206, 0.45);
+}
+
+.ko-spirit-tier-els {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25cqw;
+  flex-shrink: 0;
+}
+
+.ko-el-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12cqw;
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: clamp(6px, 1.15cqw, 11.5px);
+  color: #1f160d;
+}
+
+.ko-el-badge img {
+  width: clamp(9px, 1.35cqw, 14px);
+  height: clamp(9px, 1.35cqw, 14px);
+  object-fit: contain;
+}
+
+.ko-spirit-tier-text {
+  font-family: var(--font-card-body);
+  font-weight: 700;
+  font-size: clamp(5.8px, 1.1cqw, 11px);
+  line-height: 1.2;
+  color: #1c140c;
+  word-break: keep-all;
 }

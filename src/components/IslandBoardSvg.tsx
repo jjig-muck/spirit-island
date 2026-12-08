@@ -17,7 +17,7 @@ interface IslandBoardSvgProps {
   onSelectLand: (landId: number) => void;
 }
 
-type BoardViewMode = 'all' | 'A' | 'B';
+type BoardViewMode = 'all' | 'left' | 'right';
 
 export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
   state,
@@ -39,9 +39,9 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
 
   const viewBox = !isTwoBoards
     ? '0 0 1200 803'
-    : boardView === 'A'
+    : boardView === 'left'
       ? '0 0 1200 803'
-      : boardView === 'B'
+      : boardView === 'right'
         ? '700 27 1200 803'
         : '0 0 1900 830';
 
@@ -166,9 +166,9 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
           <div className="board-view-segments">
             {(
               [
-                { id: 'all', label: '전체 섬 (A+B)' },
-                { id: 'A', label: '보드 A 확대' },
-                { id: 'B', label: '보드 B 확대' },
+                { id: 'all', label: `전체 섬 (${state.boardIds.join('+')})` },
+                { id: 'left', label: `보드 ${state.boardIds[0]} 확대` },
+                { id: 'right', label: `보드 ${state.boardIds[1]} 확대` },
               ] as const
             ).map((opt) => (
               <button

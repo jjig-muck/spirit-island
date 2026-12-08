@@ -21,6 +21,7 @@ interface SpiritBoardPanelProps {
   onActivatePower: (sourceType: 'card' | 'innate', sourceId: string, spiritIndex?: number) => void;
   onSkipCard: (cardId: string, spiritIndex?: number) => void;
   onConvertPresenceToBeast: (landId: number, spiritIndex?: number) => void;
+  onToggleGreenSacrifice: (spiritIndex?: number) => void;
 }
 
 export const SpiritBoardPanel: React.FC<SpiritBoardPanelProps> = ({
@@ -31,6 +32,7 @@ export const SpiritBoardPanel: React.FC<SpiritBoardPanelProps> = ({
   onActivatePower,
   onSkipCard,
   onConvertPresenceToBeast,
+  onToggleGreenSacrifice,
 }) => {
   const [desktopTab, setDesktopTab] = useState<'cards' | 'lore' | 'logs'>('cards');
   const [mobileCardsSubTab, setMobileCardsSubTab] = useState<'cards' | 'logs'>('cards');
@@ -435,6 +437,7 @@ export const SpiritBoardPanel: React.FC<SpiritBoardPanelProps> = ({
         <SpiritPanelBoard
           state={state}
           onConvertPresenceToBeast={onConvertPresenceToBeast}
+          onToggleGreenSacrifice={onToggleGreenSacrifice}
         />
         {renderElementStrip()}
         {renderLoreAndInnates()}
@@ -473,6 +476,7 @@ export const SpiritBoardPanel: React.FC<SpiritBoardPanelProps> = ({
       <SpiritPanelBoard
         state={state}
         onConvertPresenceToBeast={onConvertPresenceToBeast}
+        onToggleGreenSacrifice={onToggleGreenSacrifice}
       />
 
       <div className="panel-tab-bar">

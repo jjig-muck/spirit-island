@@ -29,10 +29,12 @@ import {
   getEffectiveCardSpeed,
   getEffectiveDefend,
   getLandsWithinRange,
+  getNormalValidTargetLandIds,
   getSpiritPresence,
   getTotalFastConversionAllowance,
   getUnlockedInnateThresholds,
   getValidTargetLandIds,
+  isSacredSite,
   matchesInvaderCard,
   meetsElementThreshold,
   syncLandTotalPresence,
@@ -103,9 +105,11 @@ function createSpiritRuntime(spiritId: SpiritId): SpiritRuntimeState {
     pendingSlowCardIds: [],
     usedInnateIds: [],
     extraFastAllowance: 0,
+    extraCardPlayBonus: 0,
     madeFastCardIds: [],
     bonusElements: {},
     convertedPresenceToBeastThisTurn: false,
+    preventRavageBuildWithGreenSacrifice: spiritId === 'green',
     growthCompleted: false,
     selectedGrowthId: null,
   };
@@ -147,6 +151,35 @@ function placeInitialPresenceForSpirit(
     }
     if (lowestJungle && lowestJungle.id !== highestJungle?.id) {
       addPres(lowestJungle, 1);
+    }
+  } else if (spiritId === 'shadows') {
+    const highestJungle = [...boardLands].reverse().find((l) => l.terrain === 'jungle');
+    addPres(highestJungle, 2);
+    const land5 = boardLands.find((l) => l.localNumber === 5);
+    addPres(land5, 1);
+  } else if (spiritId === 'green') {
+    const highestWetland = [...boardLands].reverse().find((l) => l.terrain === 'wetland');
+    const lowestJungle = boardLands.find((l) => l.terrain === 'jungle');
+    addPres(highestWetland, 1);
+    addPres(lowestJungle, 1);
+  } else if (spiritId === 'thunderspeaker') {
+    const dahanLands = boardLands.filter((l) => l.dahan.length > 0);
+    const firstDahan = dahanLands[0] ?? boardLands[0];
+    const lastDahan = dahanLands[dahanLands.length - 1] ?? boardLands[boardLands.length - 1];
+    addPres(lastDahan, 1);
+    addPres(firstDahan, 1);
+  } else if (spiritId === 'bringer') {
+    const highestSands = [...boardLands].reverse().find((l) => l.terrain === 'sands');
+    addPres(highestSands, 2);
+  } else if (spiritId === 'ocean') {
+    const coastalLands = boardLands.filter((l) => l.isCoastal);
+    addPres(coastalLands[0] ?? boardLands[0], 1);
+    addPres(coastalLands[coastalLands.length - 1] ?? boardLands[1], 1);
+  } else if (spiritId === 'keeper') {
+    const highestJungle = [...boardLands].reverse().find((l) => l.terrain === 'jungle');
+    if (highestJungle) {
+      addPres(highestJungle, 1);
+      highestJungle.wilds += 1;
     }
   }
 }
@@ -352,15 +385,22 @@ export function checkVictoryOrDefeat(state: GameState): GameState {
   return state;
 }
 
-// 초기 게임 생성 (1정령 솔로 또는 2정령 투핸드 지원)
+// 초기 게임 생성 (1정령 솔로 또는 2정령 투핸드 · 보드 A~D 자유 조합 지원)
 export function createInitialGameState(
   spiritId: SpiritId,
   boardId: BoardId,
   useBranchAndClaw: boolean,
-  secondSpiritId?: SpiritId
+  secondSpiritId?: SpiritId,
+  secondBoardId?: BoardId
 ): GameState {
   const isTwoHanded = Boolean(secondSpiritId && secondSpiritId !== spiritId);
-  const boardIds: BoardId[] = isTwoHanded ? ['A', 'B'] : [boardId];
+  const resolvedSecondBoard: BoardId =
+    secondBoardId && secondBoardId !== boardId
+      ? secondBoardId
+      : boardId === 'B'
+        ? 'A'
+        : 'B';
+  const boardIds: BoardId[] = isTwoHanded ? [boardId, resolvedSecondBoard] : [boardId];
   const lands = buildIslandLands(boardIds, useBranchAndClaw);
 
   const spirits: SpiritRuntimeState[] = isTwoHanded
@@ -369,8 +409,8 @@ export function createInitialGameState(
 
   // 정령별 초기 현신 배치
   if (isTwoHanded) {
-    placeInitialPresenceForSpirit(lands, 'A', spiritId, useBranchAndClaw);
-    placeInitialPresenceForSpirit(lands, 'B', secondSpiritId!, useBranchAndClaw);
+    placeInitialPresenceForSpirit(lands, boardIds[0], spiritId, useBranchAndClaw);
+    placeInitialPresenceForSpirit(lands, boardIds[1], secondSpiritId!, useBranchAndClaw);
   } else {
     placeInitialPresenceForSpirit(lands, boardId, spiritId, useBranchAndClaw);
   }
@@ -445,7 +485,7 @@ export function createInitialGameState(
   };
 
   const titleText = isTwoHanded
-    ? `2정령 투핸드 시작! [${SPIRITS[spiritId].name}(보드 A) & ${SPIRITS[secondSpiritId!].name}(보드 B)]`
+    ? `2정령 투핸드 시작! [${SPIRITS[spiritId].name}(보드 ${boardIds[0]}) & ${SPIRITS[secondSpiritId!].name}(보드 ${boardIds[1]})]`
     : `게임 시작! [${SPIRITS[spiritId].name}] × ${BOARDS[boardId].name}`;
 
   state = addLog(
@@ -555,11 +595,27 @@ export function processNextGrowthAction(state: GameState): GameState {
     const amt = action.amount ?? 1;
     next = updateSpiritAt(next, idx, (sp) => ({
       ...sp,
-      energy: sp.energy + amt,
+      energy: Math.max(0, sp.energy + amt),
     }));
     next = addLog(
       next,
-      `[${SPIRITS[next.spirit.id].name}] 성장 효과로 에너지 +${amt} 획득!`,
+      amt >= 0
+        ? `[${SPIRITS[next.spirit.id].name}] 성장 효과로 에너지 +${amt} 획득!`
+        : `[${SPIRITS[next.spirit.id].name}] 성장 비용 정산으로 에너지 ${amt} 변동`,
+      amt >= 0 ? 'good' : 'info'
+    );
+    return processNextGrowthAction(next);
+  }
+
+  if (action.type === 'extraCardPlay') {
+    const amt = action.amount ?? 1;
+    next = updateSpiritAt(next, idx, (sp) => ({
+      ...sp,
+      extraCardPlayBonus: (sp.extraCardPlayBonus ?? 0) + amt,
+    }));
+    next = addLog(
+      next,
+      `[${SPIRITS[next.spirit.id].name}] 성장 효과로 이번 턴 카드 사용 한도 +${amt}!`,
       'good'
     );
     return processNextGrowthAction(next);
@@ -572,7 +628,12 @@ export function processNextGrowthAction(state: GameState): GameState {
         type: 'select_presence_land',
         range: action.range ?? 1,
         requiredTerrain: action.requiredTerrain,
+        requiredTerrains: action.requiredTerrains,
         requiresBeastOrTerrain: action.requiresBeastOrTerrain,
+        requiresNoBlight: action.requiresNoBlight,
+        requiresDahan: action.requiresDahan,
+        requiresDahanOrInvader: action.requiresDahanOrInvader,
+        requiresCoastal: action.requiresCoastal,
         remainingGrowthActions: rest,
       },
     };
@@ -595,12 +656,17 @@ export function processNextGrowthAction(state: GameState): GameState {
   return processNextGrowthAction(next);
 }
 
-// 현신 배치 유효 구역 계산 (현재 정령의 현신 기준)
+// 현신 배치 유효 구역 계산 (현재 정령의 현신 및 특수 제약 기준)
 export function getValidPresencePlacementLands(
   state: GameState,
   range: number,
   requiredTerrain?: string,
-  requiresBeastOrTerrain?: string
+  requiresBeastOrTerrain?: string,
+  requiredTerrains?: string[],
+  requiresNoBlight?: boolean,
+  requiresDahan?: boolean,
+  requiresDahanOrInvader?: boolean,
+  requiresCoastal?: boolean
 ): number[] {
   const myPresenceLands = state.lands
     .filter((l) => getSpiritPresence(l, state.spirit.id) > 0)
@@ -608,16 +674,37 @@ export function getValidPresencePlacementLands(
   const baseIds = myPresenceLands.length > 0 ? myPresenceLands : state.lands.map((l) => l.id);
   const inRange = getLandsWithinRange(state.lands, baseIds, range);
 
+  const isOcean = state.spirit.id === 'ocean';
+
   const filtered = state.lands.filter((l) => {
     if (!inRange.has(l.id)) return false;
+    if ((isOcean || requiresCoastal) && !l.isCoastal) return false;
     if (requiredTerrain && l.terrain !== requiredTerrain) return false;
+    if (requiredTerrains && requiredTerrains.length > 0 && !requiredTerrains.includes(l.terrain)) {
+      return false;
+    }
     if (requiresBeastOrTerrain && l.beasts === 0 && l.terrain !== requiresBeastOrTerrain) {
+      return false;
+    }
+    if (requiresNoBlight && l.blight > 0) return false;
+    if (requiresDahan && l.dahan.length === 0) return false;
+    if (
+      requiresDahanOrInvader &&
+      l.dahan.length === 0 &&
+      l.explorers.length + l.towns.length + l.cities.length === 0
+    ) {
       return false;
     }
     return true;
   });
 
-  if (filtered.length === 0) return Array.from(inRange);
+  if (filtered.length === 0) {
+    if (isOcean) {
+      const coastalFallback = state.lands.filter((l) => l.isCoastal).map((l) => l.id);
+      if (coastalFallback.length > 0) return coastalFallback;
+    }
+    return Array.from(inRange);
+  }
   return filtered.map((l) => l.id);
 }
 
@@ -656,11 +743,11 @@ export function placePresence(
       ? Math.min(state.spirit.playsPresenceRemoved + 1, spiritDef.cardPlaysTrack.length - 1)
       : state.spirit.playsPresenceRemoved;
 
-  const remaining = state.pendingInteraction.remainingGrowthActions;
+  const { remainingGrowthActions, remainingPowerEffects } = state.pendingInteraction;
   let next: GameState = {
     ...state,
     lands,
-    pendingGrowthActions: remaining,
+    pendingGrowthActions: remainingGrowthActions,
     pendingInteraction: null,
   };
   next = updateSpiritAt(next, next.activeSpiritIndex, (sp) => ({
@@ -675,7 +762,24 @@ export function placePresence(
     'good'
   );
 
-  // 강물의 쇄도 4번째 카드 슬롯 보너스: reclaimOne
+  // 금지된 야생의 수호자 특수 규칙: 성지(현신 2개+) 형성 시 해당 구역의 다한을 인접 구역으로 밀어냄
+  if (spiritId === 'keeper' && isSacredSite(land, 'keeper') && land.dahan.length > 0) {
+    const pushTarget =
+      lands.find((adj) => land.adjacentIds.includes(adj.id) && !isSacredSite(adj, 'keeper')) ??
+      lands.find((adj) => land.adjacentIds.includes(adj.id));
+    if (pushTarget) {
+      const movedCount = land.dahan.length;
+      pushTarget.dahan.push(...land.dahan);
+      land.dahan = [];
+      next = addLog(
+        { ...next, lands },
+        `[금지된 땅] ${formatLandRef(land)}에 수호자의 성지가 세워져 다한 ${movedCount}명이 ${formatLandRef(pushTarget)}으로 밀려났습니다.`,
+        'rule'
+      );
+    }
+  }
+
+  // 강물의 쇄도 / 천둥의 대변자 / 수호자 트랙 보너스 해금: reclaimOne
   if (
     actualTrack === 'plays' &&
     spiritDef.cardPlaysTrack[playsPresenceRemoved]?.reclaimOne &&
@@ -691,6 +795,15 @@ export function placePresence(
       next,
       `트랙 보너스 해금: 버린 카드 1장(${POWER_CARDS[rec]?.name}) 되찾기!`,
       'good'
+    );
+  }
+
+  if (remainingPowerEffects) {
+    return runEffectSteps(
+      next,
+      remainingPowerEffects.powerName,
+      landId,
+      remainingPowerEffects.effects
     );
   }
 
@@ -934,6 +1047,26 @@ export function confirmPlayedCards(state: GameState): GameState {
 
 // ================= 2 & 4. 빠른/느린 능력 실행 =================
 
+// 만연하는 푸른 수풀 특수 규칙 토글 (숨 막히는 수풀 자동 방어 켜기/끄기)
+export function toggleGreenSacrifice(
+  state: GameState,
+  spiritIndex = state.activeSpiritIndex
+): GameState {
+  const sp = state.spirits[spiritIndex];
+  if (!sp || sp.id !== 'green') return state;
+  const nextVal = !(sp.preventRavageBuildWithGreenSacrifice ?? true);
+  let next = updateSpiritAt(state, spiritIndex, (curr) => ({
+    ...curr,
+    preventRavageBuildWithGreenSacrifice: nextVal,
+  }));
+  next = addLog(
+    next,
+    `[숨 막히는 수풀] 성지 현신 1개 희생 자동 방어를 ${nextVal ? '활성화' : '비활성화'}했습니다.`,
+    'rule'
+  );
+  return next;
+}
+
 // 사나운 송곳니 특수 규칙: 현신 1개를 야수 1개로 전환
 export function convertPresenceToBeast(
   state: GameState,
@@ -1018,6 +1151,7 @@ export function startPowerActivation(
     }
 
     const validIds = getValidTargetLandIds(focusedState, card.targetCondition);
+    const normalIds = getNormalValidTargetLandIds(focusedState, card.targetCondition);
     if (validIds.length === 0) {
       return addLog(
         focusedState,
@@ -1036,6 +1170,8 @@ export function startPowerActivation(
         targetCondition: card.targetCondition,
         effects,
         validLandIds: validIds,
+        costsEnergy: focusedState.spirit.id === 'shadows',
+        normalValidLandIds: normalIds,
       },
     };
   }
@@ -1075,6 +1211,7 @@ export function startPowerActivation(
   }
 
   const validIds = getValidTargetLandIds(focusedState, innate.targetCondition);
+  const normalIds = getNormalValidTargetLandIds(focusedState, innate.targetCondition);
   if (validIds.length === 0) {
     return addLog(
       focusedState,
@@ -1093,6 +1230,8 @@ export function startPowerActivation(
       targetCondition: innate.targetCondition,
       effects,
       validLandIds: validIds,
+      costsEnergy: focusedState.spirit.id === 'shadows',
+      normalValidLandIds: normalIds,
     },
   };
 }
@@ -1143,8 +1282,36 @@ export function selectPowerTargetLand(state: GameState, landId: number): GameSta
   if (state.pendingInteraction?.type !== 'select_power_target') return state;
   if (!state.pendingInteraction.validLandIds.includes(landId)) return state;
 
-  const { sourceType, sourceId, powerName, effects } = state.pendingInteraction;
-  return executePowerOnLand(state, sourceType, sourceId, powerName, landId, effects);
+  const {
+    sourceType,
+    sourceId,
+    powerName,
+    effects,
+    costsEnergy,
+    normalValidLandIds,
+  } = state.pendingInteraction;
+
+  let baseState = state;
+  // 불꽃처럼 일렁이는 그림자 특수 규칙: 기본 사거리 밖의 다한 구역을 지정하면 에너지 1 소모
+  if (
+    costsEnergy &&
+    normalValidLandIds &&
+    !normalValidLandIds.includes(landId) &&
+    state.spirit.energy >= 1
+  ) {
+    baseState = updateSpiritAt(state, state.activeSpiritIndex, (sp) => ({
+      ...sp,
+      energy: sp.energy - 1,
+    }));
+    const tLand = baseState.lands.find((l) => l.id === landId);
+    baseState = addLog(
+      baseState,
+      `[다한의 그림자] 사거리 외 다한 구역(${tLand ? formatLandRef(tLand) : landId}) 타격으로 에너지 1을 지불했습니다.`,
+      'rule'
+    );
+  }
+
+  return executePowerOnLand(baseState, sourceType, sourceId, powerName, landId, effects);
 }
 
 function markPowerUsed(
@@ -1184,6 +1351,109 @@ function executePowerOnLand(
   return runEffectSteps(next, powerName, landId, effects);
 }
 
+// 악몽을 부르는 자(Bringer) 능력으로 침략자가 파괴될 때 대신 공포 + 밀어내기 전환
+function convertDestroyToNightmare(
+  state: GameState,
+  landId: number,
+  pieceType: 'explorer' | 'town' | 'city'
+): { nextState: GameState; fearEarned: number } {
+  const lands = cloneLands(state.lands);
+  const land = lands.find((l) => l.id === landId);
+  if (!land) return { nextState: state, fearEarned: 0 };
+
+  const adjPushTarget =
+    lands
+      .filter((adj) => land.adjacentIds.includes(adj.id))
+      .sort(
+        (a, b) =>
+          a.explorers.length +
+          a.towns.length +
+          a.cities.length -
+          (b.explorers.length + b.towns.length + b.cities.length)
+      )[0] ?? null;
+
+  let fearEarned = 0;
+  let logMsg = '';
+
+  if (pieceType === 'explorer' && land.explorers.length > 0) {
+    const piece = land.explorers.shift()!;
+    piece.damage = 0;
+    if (adjPushTarget) {
+      adjPushTarget.explorers.push(piece);
+      logMsg = `[천 번의 죽음을 꿈꾸다] ${formatLandRef(land)}의 탐험가를 파괴하는 대신 ${formatLandRef(adjPushTarget)}으로 밀어냈습니다 (공포 +0).`;
+    } else {
+      land.explorers.push(piece);
+    }
+  } else if (pieceType === 'town' && land.towns.length > 0) {
+    const piece = land.towns.shift()!;
+    piece.damage = 0;
+    fearEarned = 2;
+    if (adjPushTarget) {
+      adjPushTarget.towns.push(piece);
+      logMsg = `[천 번의 죽음을 꿈꾸다] ${formatLandRef(land)}의 마을을 파괴하는 대신 공포 +2 생성 및 ${formatLandRef(adjPushTarget)}으로 밀어냈습니다!`;
+    } else {
+      land.towns.push(piece);
+      logMsg = `[천 번의 죽음을 꿈꾸다] ${formatLandRef(land)}의 마을 악몽으로 공포 +2 생성!`;
+    }
+  } else if (pieceType === 'city' && land.cities.length > 0) {
+    land.cities[0].damage = 0;
+    fearEarned = 5;
+    logMsg = `[천 번의 죽음을 꿈꾸다] ${formatLandRef(land)}의 도시를 파괴하는 대신 막대한 공포 +5를 생성했습니다!`;
+  }
+
+  let next: GameState = { ...state, lands };
+  if (fearEarned > 0) next = addFear(next, fearEarned);
+  if (logMsg) next = addLog(next, logMsg, 'good');
+  return { nextState: next, fearEarned };
+}
+
+// 굶주린 바다의 손아귀 익사(Drown) 헬퍼: 파괴 + 공포 + 체력만큼 바다 정령에게 에너지 지급
+export function drownInvaderPiece(
+  state: GameState,
+  landId: number,
+  pieceType: 'explorer' | 'town' | 'city'
+): { nextState: GameState; drowned: boolean; energyGain: number } {
+  const lands = cloneLands(state.lands);
+  const land = lands.find((l) => l.id === landId);
+  if (!land) return { nextState: state, drowned: false, energyGain: 0 };
+
+  let fearGain = 0;
+  let energyGain = 0;
+
+  if (pieceType === 'explorer' && land.explorers.length > 0) {
+    land.explorers.pop();
+    energyGain = 1;
+  } else if (pieceType === 'town' && land.towns.length > 0) {
+    land.towns.pop();
+    fearGain = 1;
+    energyGain = 2;
+  } else if (pieceType === 'city' && land.cities.length > 0) {
+    land.cities.pop();
+    fearGain = 2;
+    energyGain = 3;
+  } else {
+    return { nextState: state, drowned: false, energyGain: 0 };
+  }
+
+  let next: GameState = { ...state, lands };
+  const oceanIdx = next.spirits.findIndex((sp) => sp.id === 'ocean');
+  if (oceanIdx >= 0 && energyGain > 0) {
+    next = updateSpiritAt(next, oceanIdx, (sp) => ({
+      ...sp,
+      energy: sp.energy + energyGain,
+    }));
+  }
+  if (fearGain > 0) next = addFear(next, fearGain);
+
+  const label = pieceType === 'explorer' ? '탐험가' : pieceType === 'town' ? '마을' : '도시';
+  next = addLog(
+    next,
+    `[바다 익사] ${formatLandRef(land)}의 ${label} 1체를 바다에 수장시켰습니다!${oceanIdx >= 0 ? ` (바다 정령 에너지 +${energyGain})` : ''}`,
+    'good'
+  );
+  return { nextState: checkVictoryOrDefeat(next), drowned: true, energyGain };
+}
+
 // 구역 내 침략자 피해 적용 헬퍼 (체력: 탐험가1, 마을2, 도시3)
 export function dealDamageToPiece(
   state: GameState,
@@ -1191,6 +1461,7 @@ export function dealDamageToPiece(
   pieceType: 'explorer' | 'town' | 'city',
   dmg: number
 ): { nextState: GameState; killed: boolean; fearEarned: number } {
+  const isBringerPower = state.spirit.id === 'bringer';
   const lands = cloneLands(state.lands);
   const land = lands.find((l) => l.id === landId);
   if (!land) return { nextState: state, killed: false, fearEarned: 0 };
@@ -1199,12 +1470,20 @@ export function dealDamageToPiece(
   let killed = false;
 
   if (pieceType === 'explorer' && land.explorers.length > 0) {
+    if (isBringerPower && land.explorers[0].damage + dmg >= 1) {
+      const res = convertDestroyToNightmare(state, landId, 'explorer');
+      return { nextState: res.nextState, killed: true, fearEarned: res.fearEarned };
+    }
     land.explorers[0].damage += dmg;
     if (land.explorers[0].damage >= 1) {
       land.explorers.shift();
       killed = true;
     }
   } else if (pieceType === 'town' && land.towns.length > 0) {
+    if (isBringerPower && land.towns[0].damage + dmg >= 2) {
+      const res = convertDestroyToNightmare(state, landId, 'town');
+      return { nextState: res.nextState, killed: true, fearEarned: res.fearEarned };
+    }
     land.towns[0].damage += dmg;
     if (land.towns[0].damage >= 2) {
       land.towns.shift();
@@ -1212,6 +1491,10 @@ export function dealDamageToPiece(
       fearEarned = 1;
     }
   } else if (pieceType === 'city' && land.cities.length > 0) {
+    if (isBringerPower && land.cities[0].damage + dmg >= 3) {
+      const res = convertDestroyToNightmare(state, landId, 'city');
+      return { nextState: res.nextState, killed: true, fearEarned: res.fearEarned };
+    }
     land.cities[0].damage += dmg;
     if (land.cities[0].damage >= 3) {
       land.cities.shift();
@@ -1269,9 +1552,88 @@ export function runEffectSteps(
       case 'gainEnergy': {
         next = updateSpiritAt(next, next.activeSpiritIndex, (sp) => ({
           ...sp,
-          energy: sp.energy + step.amount,
+          energy: Math.max(0, sp.energy + step.amount),
         }));
         next = addLog(next, `[${SPIRITS[next.spirit.id].name}] 에너지 +${step.amount} 획득`, 'good');
+        break;
+      }
+      case 'addExtraPresence': {
+        return {
+          ...next,
+          pendingInteraction: {
+            type: 'select_presence_land',
+            range: step.range,
+            requiresCoastal: next.spirit.id === 'ocean',
+            remainingGrowthActions: [],
+            remainingPowerEffects:
+              remaining.length > 0 ? { powerName, effects: remaining } : undefined,
+          },
+        };
+      }
+      case 'downgradeBuilding': {
+        let done = false;
+        if (step.target === 'town' && land.towns.length > 0) {
+          land.towns.pop();
+          land.explorers.push({ id: nextPieceId('exp'), type: 'explorer', damage: 0 });
+          next = { ...next, lands };
+          next = addLog(next, `${landLabel} 구역의 마을 1개를 탐험가 1명으로 약화시켰습니다.`, 'good');
+          done = true;
+        } else if (land.cities.length > 0) {
+          land.cities.pop();
+          land.towns.push({ id: nextPieceId('town'), type: 'town', damage: 0 });
+          next = { ...next, lands };
+          next = addLog(next, `${landLabel} 구역의 도시 1개를 마을 1개로 약화시켰습니다.`, 'good');
+          done = true;
+        } else if (land.towns.length > 0) {
+          land.towns.pop();
+          land.explorers.push({ id: nextPieceId('exp'), type: 'explorer', damage: 0 });
+          next = { ...next, lands };
+          next = addLog(next, `${landLabel} 구역의 마을 1개를 탐험가 1명으로 약화시켰습니다.`, 'good');
+          done = true;
+        }
+        if (!done) {
+          next = addLog(next, `${landLabel} 구역에 약화시킬 마을/도시가 없습니다.`, 'info');
+        }
+        break;
+      }
+      case 'drown': {
+        const hasTarget =
+          (step.target === 'explorer' && land.explorers.length > 0) ||
+          (step.target === 'town' && land.towns.length > 0) ||
+          (step.target === 'townOrExplorer' && land.towns.length + land.explorers.length > 0) ||
+          (step.target === 'anyInvader' &&
+            land.cities.length + land.towns.length + land.explorers.length > 0);
+        if (!hasTarget) break;
+
+        if (step.target === 'explorer') {
+          for (let c = 0; c < step.count; c++) {
+            const res = drownInvaderPiece(next, landId, 'explorer');
+            next = res.nextState;
+          }
+        } else if (step.target === 'town') {
+          for (let c = 0; c < step.count; c++) {
+            const res = drownInvaderPiece(next, landId, 'town');
+            next = res.nextState;
+          }
+        } else if (step.target === 'city') {
+          for (let c = 0; c < step.count; c++) {
+            const res = drownInvaderPiece(next, landId, 'city');
+            next = res.nextState;
+          }
+        } else {
+          return {
+            ...next,
+            pendingInteraction: {
+              type: 'resolve_destroy_choice',
+              powerName,
+              landId,
+              target: step.target,
+              remainingCount: step.count,
+              remainingEffects: remaining,
+              isDrown: true,
+            },
+          };
+        }
         break;
       }
       case 'addToken': {
@@ -1342,6 +1704,16 @@ export function runEffectSteps(
         break;
       }
       case 'damageAll': {
+        if (next.spirit.id === 'bringer') {
+          // 악몽을 부르는 자: 전체 피해도 파괴되는 침략자마다 악몽 공포 + 밀어내기로 전환
+          const exps = land.explorers.filter((e) => e.damage + step.amount >= 1).length;
+          const towns = land.towns.filter((t) => t.damage + step.amount >= 2).length;
+          const cities = land.cities.filter((c) => c.damage + step.amount >= 3).length;
+          for (let k = 0; k < exps; k++) next = convertDestroyToNightmare(next, landId, 'explorer').nextState;
+          for (let k = 0; k < towns; k++) next = convertDestroyToNightmare(next, landId, 'town').nextState;
+          for (let k = 0; k < cities; k++) next = convertDestroyToNightmare(next, landId, 'city').nextState;
+          break;
+        }
         let fearGain = 0;
         const expLeft = [];
         for (const e of land.explorers) {
@@ -1366,12 +1738,15 @@ export function runEffectSteps(
         next = checkVictoryOrDefeat(next);
         break;
       }
+      case 'damagePerDahan':
       case 'damagePerBeast':
       case 'damage': {
         const dmg =
           step.type === 'damagePerBeast'
             ? land.beasts * step.amountPerBeast
-            : step.amount;
+            : step.type === 'damagePerDahan'
+              ? land.dahan.length * step.amountPerDahan
+              : step.amount;
         if (dmg <= 0) break;
         const totalInv = land.explorers.length + land.towns.length + land.cities.length;
         if (totalInv === 0) break;
@@ -1399,6 +1774,12 @@ export function runEffectSteps(
         if (!hasTarget) break;
 
         if (step.target === 'explorer' || step.target === 'town' || step.target === 'city') {
+          if (next.spirit.id === 'bringer') {
+            for (let c = 0; c < step.count; c++) {
+              next = convertDestroyToNightmare(next, landId, step.target).nextState;
+            }
+            break;
+          }
           let destroyed = 0;
           let fearGain = 0;
           for (let c = 0; c < step.count; c++) {
@@ -1561,31 +1942,43 @@ export function finishDamageAllocation(state: GameState): GameState {
   return runEffectSteps(next, powerName, landId, remainingEffects);
 }
 
-// 파괴 대상 선택 처리
+// 파괴(또는 익사) 대상 선택 처리
 export function applyDestroyChoice(
   state: GameState,
   targetType: 'explorer' | 'town' | 'city'
 ): GameState {
   if (state.pendingInteraction?.type !== 'resolve_destroy_choice') return state;
-  const { powerName, landId, remainingCount, remainingEffects } = state.pendingInteraction;
+  const { powerName, landId, remainingCount, remainingEffects, isDrown } =
+    state.pendingInteraction;
 
-  const lands = cloneLands(state.lands);
-  const land = lands.find((l) => l.id === landId);
-  if (!land) return state;
+  let next = state;
+  if (isDrown) {
+    const res = drownInvaderPiece(state, landId, targetType);
+    if (!res.drowned) return state;
+    next = res.nextState;
+  } else if (state.spirit.id === 'bringer') {
+    const res = convertDestroyToNightmare(state, landId, targetType);
+    next = res.nextState;
+  } else {
+    const lands = cloneLands(state.lands);
+    const land = lands.find((l) => l.id === landId);
+    if (!land) return state;
 
-  let fearGain = 0;
-  if (targetType === 'explorer' && land.explorers.length > 0) land.explorers.pop();
-  else if (targetType === 'town' && land.towns.length > 0) {
-    land.towns.pop();
-    fearGain = 1;
-  } else if (targetType === 'city' && land.cities.length > 0) {
-    land.cities.pop();
-    fearGain = 2;
-  } else return state;
+    let fearGain = 0;
+    if (targetType === 'explorer' && land.explorers.length > 0) land.explorers.pop();
+    else if (targetType === 'town' && land.towns.length > 0) {
+      land.towns.pop();
+      fearGain = 1;
+    } else if (targetType === 'city' && land.cities.length > 0) {
+      land.cities.pop();
+      fearGain = 2;
+    } else return state;
 
-  let next: GameState = { ...state, lands };
-  if (fearGain > 0) next = addFear(next, fearGain);
-  next = checkVictoryOrDefeat(next);
+    next = { ...state, lands };
+    if (fearGain > 0) next = addFear(next, fearGain);
+    next = checkVictoryOrDefeat(next);
+  }
+
   if (next.phase === 'game_over') return next;
 
   const left = remainingCount - 1;
@@ -1599,7 +1992,7 @@ export function applyDestroyChoice(
   };
 }
 
-// 밀어내기 / 모으기 이동 실행
+// 밀어내기 / 모으기 이동 실행 (otherLandId === -1이면 바다 정령 해안 구역에서 바다로 익사!)
 export function movePiecePushGather(
   state: GameState,
   pieceType: PieceGroupType,
@@ -1608,6 +2001,30 @@ export function movePiecePushGather(
   if (state.pendingInteraction?.type !== 'resolve_push_gather') return state;
   const { mode, powerName, landId, remainingCount, remainingEffects } =
     state.pendingInteraction;
+
+  // 바다 정령(Ocean) 특수 규칙: 해안 구역에서 침략자를 바다로 밀어내면 즉시 익사 + 에너지 획득!
+  if (
+    mode === 'push' &&
+    otherLandId === -1 &&
+    (pieceType === 'explorer' || pieceType === 'town' || pieceType === 'city')
+  ) {
+    const hasOcean = state.spirits.some((sp) => sp.id === 'ocean');
+    const center = state.lands.find((l) => l.id === landId);
+    if (hasOcean && center?.isCoastal) {
+      const res = drownInvaderPiece(state, landId, pieceType);
+      if (!res.drowned) return state;
+      let next = res.nextState;
+      const left = remainingCount - 1;
+      if (left <= 0) {
+        next = { ...next, pendingInteraction: null };
+        return runEffectSteps(next, powerName, landId, remainingEffects);
+      }
+      return {
+        ...next,
+        pendingInteraction: { ...state.pendingInteraction, remainingCount: left },
+      };
+    }
+  }
 
   const lands = cloneLands(state.lands);
   const centerLand = lands.find((l) => l.id === landId);
@@ -1639,10 +2056,24 @@ export function movePiecePushGather(
     to[pieceType] += 1;
   }
 
+  let thunderFollowed = false;
+  // 천둥의 대변자 특수 규칙: 다한 이동 시 출발지에 있던 천둥의 대변자 현신 1개 동반 이동
+  if (
+    pieceType === 'dahan' &&
+    state.spirits.some((sp) => sp.id === 'thunderspeaker') &&
+    getSpiritPresence(from, 'thunderspeaker') > 0
+  ) {
+    from.presenceBySpirit.thunderspeaker = getSpiritPresence(from, 'thunderspeaker') - 1;
+    to.presenceBySpirit.thunderspeaker = getSpiritPresence(to, 'thunderspeaker') + 1;
+    syncLandTotalPresence(from);
+    syncLandTotalPresence(to);
+    thunderFollowed = true;
+  }
+
   let next: GameState = { ...state, lands };
   next = addLog(
     next,
-    `${formatLandRef(from)} → ${formatLandRef(to)} 구역으로 ${pieceTypeLabel(pieceType)} 1개 이동`,
+    `${formatLandRef(from)} → ${formatLandRef(to)} 구역으로 ${pieceTypeLabel(pieceType)} 1개 이동${thunderFollowed ? ' (천둥의 대변자 현신 1개 동행)' : ''}`,
     'info'
   );
 
@@ -1869,6 +2300,24 @@ export function resolveRavagePhase(state: GameState): GameState {
     const defend = getEffectiveDefend(land, next.spirits);
     const netDamage = Math.max(0, rawAttack - defend);
 
+    // 만연하는 푸른 수풀(Green) 특수 규칙: 성지가 있으면 현신 1개 희생하여 위험한 약탈 건너뛰기
+    const greenSp = next.spirits.find((sp) => sp.id === 'green');
+    if (
+      greenSp &&
+      greenSp.preventRavageBuildWithGreenSacrifice !== false &&
+      isSacredSite(land, 'green') &&
+      netDamage >= 2
+    ) {
+      land.presenceBySpirit.green = getSpiritPresence(land, 'green') - 1;
+      syncLandTotalPresence(land);
+      next = addLog(
+        { ...next, lands },
+        `[숨 막히는 수풀] ${formatLandRef(land)}의 수풀 현신 1개를 희생하여 약탈(예상 피해 ${netDamage})을 완전히 무효화했습니다!`,
+        'good'
+      );
+      continue;
+    }
+
     let dahanLost = 0;
     let dmgLeftForDahan = netDamage;
     const survivingDahan = [];
@@ -1942,6 +2391,39 @@ export function resolveRavagePhase(state: GameState): GameState {
     if (netDamage >= 2) {
       next = applyBlightToLand(next, land.id);
     }
+
+    // 천둥의 대변자(Thunderspeaker) 특수 규칙: 약탈로 다한이 파괴되면 사거리 1 이내의 현신 파괴
+    if (dahanLost > 0 && next.spirits.some((sp) => sp.id === 'thunderspeaker')) {
+      const tLands = cloneLands(next.lands);
+      const centerT = tLands.find((x) => x.id === land.id);
+      if (centerT) {
+        let toDestroy = dahanLost;
+        const candidates = [
+          centerT,
+          ...tLands.filter((adj) => centerT.adjacentIds.includes(adj.id)),
+        ];
+        let destroyedCnt = 0;
+        for (const cand of candidates) {
+          if (toDestroy <= 0) break;
+          const has = getSpiritPresence(cand, 'thunderspeaker');
+          if (has > 0) {
+            const take = Math.min(has, toDestroy);
+            cand.presenceBySpirit.thunderspeaker = has - take;
+            syncLandTotalPresence(cand);
+            toDestroy -= take;
+            destroyedCnt += take;
+          }
+        }
+        if (destroyedCnt > 0) {
+          next = addLog(
+            { ...next, lands: tLands },
+            `[승리를 향한 맹세] ${formatLandRef(land)}에서 다한 ${dahanLost}명이 희생되어 천둥의 대변자 현신 ${destroyedCnt}개가 함께 파괴되었습니다.`,
+            'danger'
+          );
+        }
+      }
+    }
+
     next = checkVictoryOrDefeat(next);
   }
 
@@ -1970,6 +2452,19 @@ export function resolveBuildPhase(state: GameState): GameState {
 
     const totalInv = land.explorers.length + land.towns.length + land.cities.length;
     if (totalInv === 0) continue;
+
+    // 만연하는 푸른 수풀(Green) 특수 규칙: 성지가 있으면 현신 1개 희생하여 건설 건너뛰기
+    const greenSp = state.spirits.find((sp) => sp.id === 'green');
+    if (
+      greenSp &&
+      greenSp.preventRavageBuildWithGreenSacrifice !== false &&
+      isSacredSite(land, 'green')
+    ) {
+      land.presenceBySpirit.green = getSpiritPresence(land, 'green') - 1;
+      syncLandTotalPresence(land);
+      builtLogs.push(`${formatLandRef(land)}(숨 막히는 수풀 현신 희생으로 건설 저지!)`);
+      continue;
+    }
 
     if (land.disease > 0) {
       land.disease -= 1;
@@ -2108,6 +2603,7 @@ export function resolveTimePasses(state: GameState): GameState {
     pendingSlowCardIds: [],
     usedInnateIds: [],
     extraFastAllowance: 0,
+    extraCardPlayBonus: 0,
     madeFastCardIds: [],
     bonusElements: {},
     convertedPresenceToBeastThisTurn: false,

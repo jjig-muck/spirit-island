@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { SPIRITS } from '../data/spirits';
 import { getCurrentCardPlaysLimit } from '../engine/helpers';
 import type { GamePhase, GameState } from '../types/game';
+import { useLocalization } from '../hooks/useLocalization';
+import { LocalizedBlightCardImg } from './LocalizedSpecialCard';
 
 interface TopHudBarProps {
   state: GameState;
@@ -40,6 +42,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onSwitchSpirit,
 }) => {
   const [showDetails, setShowDetails] = useState(false);
+  const { koreanOverlay, toggleKoreanOverlay } = useLocalization();
 
   const victoryRuleText =
     state.terrorLevel === 1
@@ -77,6 +80,18 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         </div>
 
         <div className="hud-actions">
+          <button
+            onClick={toggleKoreanOverlay}
+            className="hud-icon-btn"
+            style={{
+              background: koreanOverlay ? 'rgba(2, 132, 199, 0.35)' : undefined,
+              borderColor: koreanOverlay ? '#38bdf8' : undefined,
+            }}
+            title="카드·정령 보드 한글판 오버레이 전환"
+          >
+            {koreanOverlay ? '🇰🇷' : '🇺🇸'}{' '}
+            <span className="hide-xs">{koreanOverlay ? '한글판' : '원문'}</span>
+          </button>
           <button
             disabled={!canUndo}
             onClick={onUndo}
@@ -134,13 +149,15 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
       {showDetails && (
         <div className="hud-details-drawer">
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <img
-              src={state.blightCard.image}
-              alt={state.blightCard.name}
+            <LocalizedBlightCardImg
+              card={state.blightCard}
+              isBlightedIsland={state.isBlightedIsland}
               style={{
-                width: '74px',
+                width: '82px',
                 borderRadius: '6px',
                 border: '1px solid rgba(148,163,184,0.3)',
+                overflow: 'hidden',
+                flexShrink: 0,
               }}
             />
             <div style={{ flex: 1, minWidth: '200px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -158,7 +175,9 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
               <div>
                 <strong>📦 덱 잔여:</strong> 침략자 덱 {state.invaderDeck.length}장
                 {state.useBranchAndClaw ? ` · 사건 덱 ${state.eventDeck.length}장` : ' · 기본판 모드'}
-                {state.boardIds.length > 1 ? ' · 보드 A + B (투핸드)' : ` · 보드 ${state.boardId}`}
+                {state.boardIds.length > 1
+                  ? ` · 보드 ${state.boardIds.join(' + ')} (투핸드)`
+                  : ` · 보드 ${state.boardId}`}
               </div>
             </div>
           </div>

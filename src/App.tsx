@@ -4,6 +4,7 @@ import { SPIRITS } from './data/spirits';
 import { ActionBanner } from './components/ActionBanner';
 import { IslandBoardSvg } from './components/IslandBoardSvg';
 import { InteractionPanel } from './components/InteractionPanel';
+import { LocalizationProvider } from './components/LocalizationContext';
 import { RulebookModal } from './components/RulebookModal';
 import { SpiritBoardPanel } from './components/SpiritBoardPanel';
 import { TopHudBar } from './components/TopHudBar';
@@ -40,6 +41,7 @@ import {
   setActiveSpirit,
   skipRemainingPowerCard,
   startPowerActivation,
+  toggleGreenSacrifice,
   toggleMakeCardFast,
   togglePlayCard,
 } from './engine/gameEngine';
@@ -53,7 +55,9 @@ export function App() {
   const [setupSpirit1, setSetupSpirit1] = useState<SpiritId>('earth');
   const [setupSpirit2, setSetupSpirit2] = useState<SpiritId>('lightning');
   const [setupBoard, setSetupBoard] = useState<BoardId>('A');
+  const [setupBoard2, setSetupBoard2] = useState<BoardId>('B');
   const [setupBranchClaw, setSetupBranchClaw] = useState<boolean>(true);
+  const [koreanOverlay, setKoreanOverlay] = useState<boolean>(true);
   const [inSetupScreen, setInSetupScreen] = useState<boolean>(true);
 
   const [state, setState] = useState<GameState>(() =>
@@ -98,7 +102,17 @@ export function App() {
 
   const startNewGame = () => {
     const second = playMode === 'twoHanded' ? setupSpirit2 : undefined;
-    setState(createInitialGameState(setupSpirit1, setupBoard, setupBranchClaw, second));
+    const secondBoard =
+      playMode === 'twoHanded'
+        ? setupBoard2 !== setupBoard
+          ? setupBoard2
+          : setupBoard === 'B'
+            ? 'A'
+            : 'B'
+        : undefined;
+    setState(
+      createInitialGameState(setupSpirit1, setupBoard, setupBranchClaw, second, secondBoard)
+    );
     setHistory([]);
     setSelectedLandId(null);
     setMobileTab('map');
@@ -107,262 +121,326 @@ export function App() {
 
   // ================= 초기 셋업 화면 =================
   if (inSetupScreen) {
-    const canStartTwoHanded = playMode === 'solo' || setupSpirit1 !== setupSpirit2;
+    const canStartTwoHanded =
+      playMode === 'solo' ||
+      (setupSpirit1 !== setupSpirit2 && setupBoard !== setupBoard2);
 
     return (
-      <div className="setup-container">
-        <div className="setup-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-            <div>
-              <h1 style={{ margin: 0, fontSize: '22px', color: '#fde047' }}>
-                🏝️ 정령섬 + 가지와 발톱
-              </h1>
-              <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#cbd5e1' }}>
-                1인 솔로 또는 혼자서 2정령 투핸드로 실제 보드게임 규칙을 그대로 연습해 보세요.
-              </p>
-            </div>
-            <button onClick={() => setShowRulebook(true)} className="hud-icon-btn">
-              📖 핵심 규칙 1분 요약
-            </button>
-          </div>
-
-          {/* 1. 플레이 방식 선택 */}
-          <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', marginTop: '18px', marginBottom: '6px' }}>
-            1. 플레이 방식 선택
-          </h2>
-          <div className="mode-switch-grid">
-            <button
-              onClick={() => setPlayMode('solo')}
-              className={`mode-btn ${playMode === 'solo' ? 'active' : ''}`}
-            >
-              <div style={{ fontWeight: 800, fontSize: '14px', color: '#fde047' }}>
-                🧘 1정령 솔로 (입문 추천)
+      <LocalizationProvider
+        koreanOverlay={koreanOverlay}
+        onToggle={() => setKoreanOverlay((v) => !v)}
+      >
+        <div className="setup-container">
+          <div className="setup-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <h1 style={{ margin: 0, fontSize: '22px', color: '#fde047' }}>
+                  🏝️ 정령섬 + 가지와 발톱 (전 정령 10종 · 보드 A~D)
+                </h1>
+                <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#cbd5e1' }}>
+                  기본판 정령 8종 + 가지와 발톱 정령 2종, 섬 보드 A~D, 카드·정령 보드 한글판 이미지까지 완비했습니다.
+                </p>
               </div>
-              <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '3px' }}>
-                보드 1개로 정령 1명을 조종하며 기본 턴 흐름을 빠르게 익힙니다.
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button
+                  onClick={() => setKoreanOverlay((v) => !v)}
+                  className="hud-icon-btn"
+                  style={{
+                    background: koreanOverlay ? 'rgba(2, 132, 199, 0.35)' : undefined,
+                    borderColor: koreanOverlay ? '#38bdf8' : undefined,
+                  }}
+                >
+                  {koreanOverlay ? '🇰🇷 카드 한글판' : '🇺🇸 영문 원문'}
+                </button>
+                <button onClick={() => setShowRulebook(true)} className="hud-icon-btn">
+                  📖 핵심 규칙 1분 요약
+                </button>
               </div>
-            </button>
-            <button
-              onClick={() => setPlayMode('twoHanded')}
-              className={`mode-btn ${playMode === 'twoHanded' ? 'active' : ''}`}
-            >
-              <div style={{ fontWeight: 800, fontSize: '14px', color: '#7dd3fc' }}>
-                🤝 2정령 투핸드 (정령 2개 동시 조종)
-              </div>
-              <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '3px' }}>
-                보드 A + B가 맞물린 섬에서 정령 2명의 시너지와 협동 능력을 체험합니다.
-              </div>
-            </button>
-          </div>
-
-          {/* 2. 정령 선택 */}
-          {playMode === 'solo' ? (
-            <>
-              <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', marginTop: '16px', marginBottom: '8px' }}>
-                2. 정령 선택
-              </h2>
-              <div className="spirits-setup-grid">
-                {(Object.keys(SPIRITS) as SpiritId[]).map((sid) => {
-                  const sp = SPIRITS[sid];
-                  const active = setupSpirit1 === sid;
-                  return (
-                    <button
-                      key={sid}
-                      onClick={() => setSetupSpirit1(sid)}
-                      className={`mode-btn ${active ? 'active' : ''}`}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <img
-                            src={sp.portraitImage}
-                            alt={sp.name}
-                            style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover' }}
-                          />
-                          <strong style={{ fontSize: '13.5px', color: '#fde047' }}>{sp.name}</strong>
-                        </div>
-                        <span
-                          style={{
-                            fontSize: '10.5px',
-                            padding: '2px 7px',
-                            borderRadius: '999px',
-                            background: sp.source === '가지와 발톱' ? '#c2410c' : '#334155',
-                            whiteSpace: 'nowrap',
-                            flexShrink: 0,
-                          }}
-                        >
-                          {sp.source}
-                        </span>
-                      </div>
-                      <img
-                        src={sp.panelImage}
-                        alt={`${sp.name} 보드`}
-                        className="setup-spirit-thumb"
-                      />
-                      <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
-                        난이도: {sp.complexity} {sid === 'earth' && '· 입문 추천'}
-                      </div>
-                      <div style={{ fontSize: '11.5px', color: '#e2e8f0', marginTop: '5px' }}>
-                        {sp.summary}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '16px', marginBottom: '8px' }}>
-                <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', margin: 0 }}>
-                  2. 정령 2명 선택 (서로 다른 정령)
-                </h2>
-                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                  <button
-                    onClick={() => {
-                      setSetupSpirit1('earth');
-                      setSetupSpirit2('lightning');
-                    }}
-                    className="mini-action-btn"
-                  >
-                    ✨ 입문 정석 (바위 + 번개)
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSetupSpirit1('river');
-                      setSetupSpirit2('fangs');
-                    }}
-                    className="mini-action-btn"
-                  >
-                    🌿 확장 시너지 (강물 + 송곳니)
-                  </button>
-                </div>
-              </div>
-
-              <div className="mode-switch-grid">
-                <div className="panel-box">
-                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fde047', marginBottom: '6px' }}>
-                    정령 1 (남쪽 보드 A 시작)
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {(Object.keys(SPIRITS) as SpiritId[]).map((sid) => {
-                      const sp = SPIRITS[sid];
-                      return (
-                        <button
-                          key={sid}
-                          disabled={setupSpirit2 === sid}
-                          onClick={() => setSetupSpirit1(sid)}
-                          className={`choice-btn ${setupSpirit1 === sid ? 'active' : ''}`}
-                          style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}
-                        >
-                          <img
-                            src={sp.portraitImage}
-                            alt={sp.name}
-                            style={{ width: '24px', height: '24px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
-                          />
-                          <span>
-                            {sp.name} <span style={{ color: '#94a3b8', fontSize: '11px' }}>({sp.source})</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="panel-box">
-                  <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#7dd3fc', marginBottom: '6px' }}>
-                    정령 2 (북쪽 보드 B 시작)
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {(Object.keys(SPIRITS) as SpiritId[]).map((sid) => {
-                      const sp = SPIRITS[sid];
-                      return (
-                        <button
-                          key={sid}
-                          disabled={setupSpirit1 === sid}
-                          onClick={() => setSetupSpirit2(sid)}
-                          className={`choice-btn ${setupSpirit2 === sid ? 'active' : ''}`}
-                          style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '8px' }}
-                        >
-                          <img
-                            src={sp.portraitImage}
-                            alt={sp.name}
-                            style={{ width: '24px', height: '24px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
-                          />
-                          <span>
-                            {sp.name} <span style={{ color: '#94a3b8', fontSize: '11px' }}>({sp.source})</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* 3. 보드 & 확장 설정 */}
-          <div className="mode-switch-grid" style={{ marginTop: '14px' }}>
-            <div>
-              <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', margin: '0 0 6px' }}>3. 섬 보드</h2>
-              {playMode === 'solo' ? (
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  {(['A', 'B'] as BoardId[]).map((bid) => (
-                    <button
-                      key={bid}
-                      onClick={() => setSetupBoard(bid)}
-                      className={`mode-btn ${setupBoard === bid ? 'active' : ''}`}
-                      style={{ flex: 1 }}
-                    >
-                      <div style={{ fontWeight: 700, fontSize: '13px' }}>{BOARDS[bid].name}</div>
-                      <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
-                        {BOARDS[bid].description}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="panel-box" style={{ fontSize: '12px', color: '#cbd5e1' }}>
-                  <strong style={{ color: '#86efac' }}>보드 A + 보드 B 자동 연결 (16구역)</strong>
-                  <div style={{ marginTop: '4px' }}>
-                    실제 2인 표준 규칙대로 보드 A와 보드 B가 마주보며 맞물립니다. (공포 풀 8, 황폐 풀 5)
-                  </div>
-                </div>
-              )}
             </div>
 
-            <div>
-              <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', margin: '0 0 6px' }}>
-                4. [가지와 발톱] 확장
-              </h2>
+            {/* 1. 플레이 방식 선택 */}
+            <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', marginTop: '18px', marginBottom: '6px' }}>
+              1. 플레이 방식 선택
+            </h2>
+            <div className="mode-switch-grid">
               <button
-                onClick={() => setSetupBranchClaw((v) => !v)}
-                className={`mode-btn ${setupBranchClaw ? 'active' : ''}`}
-                style={{ width: '100%' }}
+                onClick={() => setPlayMode('solo')}
+                className={`mode-btn ${playMode === 'solo' ? 'active' : ''}`}
               >
-                <div style={{ fontWeight: 700, fontSize: '13px' }}>
-                  {setupBranchClaw ? '✅ 가지와 발톱 확장 포함 (권장)' : '⬜ 기본판 규칙만 사용'}
+                <div style={{ fontWeight: 800, fontSize: '14px', color: '#fde047' }}>
+                  🧘 1정령 솔로 (입문 추천)
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#cbd5e1', marginTop: '3px' }}>
-                  {setupBranchClaw
-                    ? '사건 덱 + 4대 토큰(🐾야수 · 🌿덤불 · 🦠질병 · ⚔️투쟁) 활성화'
-                    : '기본판의 침략자·공포·역병 규칙만 먼저 연습합니다.'}
+                <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '3px' }}>
+                  보드 1개(A~D 중 선택)로 정령 1명을 조종하며 기본 턴 흐름을 빠르게 익힙니다.
+                </div>
+              </button>
+              <button
+                onClick={() => setPlayMode('twoHanded')}
+                className={`mode-btn ${playMode === 'twoHanded' ? 'active' : ''}`}
+              >
+                <div style={{ fontWeight: 800, fontSize: '14px', color: '#7dd3fc' }}>
+                  🤝 2정령 투핸드 (정령 2개 동시 조종)
+                </div>
+                <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '3px' }}>
+                  보드 2개가 맞물린 16구역 섬에서 정령 2명의 시너지와 협동 능력을 체험합니다.
                 </div>
               </button>
             </div>
-          </div>
 
-          <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end' }}>
-            <button
-              disabled={!canStartTwoHanded}
-              onClick={startNewGame}
-              className="action-primary-btn btn-sky"
-              style={{ padding: '12px 24px', fontSize: '15px' }}
-            >
-              게임 시작하기 →
-            </button>
+            {/* 2. 정령 선택 */}
+            {playMode === 'solo' ? (
+              <>
+                <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', marginTop: '16px', marginBottom: '8px' }}>
+                  2. 정령 선택 (총 10종: 기본판 8 + 가지와 발톱 2)
+                </h2>
+                <div className="spirits-setup-grid">
+                  {(Object.keys(SPIRITS) as SpiritId[]).map((sid) => {
+                    const sp = SPIRITS[sid];
+                    const active = setupSpirit1 === sid;
+                    return (
+                      <button
+                        key={sid}
+                        onClick={() => setSetupSpirit1(sid)}
+                        className={`mode-btn ${active ? 'active' : ''}`}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                            <img
+                              src={sp.portraitImage}
+                              alt={sp.name}
+                              style={{ width: '28px', height: '28px', borderRadius: '6px', objectFit: 'cover', flexShrink: 0 }}
+                            />
+                            <strong style={{ fontSize: '13px', color: '#fde047', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {sp.name}
+                            </strong>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              padding: '2px 6px',
+                              borderRadius: '999px',
+                              background: sp.source === '가지와 발톱' ? '#c2410c' : '#334155',
+                              whiteSpace: 'nowrap',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {sp.source}
+                          </span>
+                        </div>
+                        <img
+                          src={sp.panelImage}
+                          alt={`${sp.name} 보드`}
+                          className="setup-spirit-thumb"
+                        />
+                        <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px' }}>
+                          난이도: {sp.complexity} {sid === 'earth' && '· 입문 추천'}
+                        </div>
+                        <div style={{ fontSize: '11.5px', color: '#e2e8f0', marginTop: '4px' }}>
+                          {sp.summary}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '16px', marginBottom: '8px' }}>
+                  <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', margin: 0 }}>
+                    2. 정령 2명 선택 (서로 다른 정령)
+                  </h2>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <button
+                      onClick={() => {
+                        setSetupSpirit1('earth');
+                        setSetupSpirit2('lightning');
+                      }}
+                      className="mini-action-btn"
+                    >
+                      ✨ 입문 정석 (바위 + 번개)
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSetupSpirit1('river');
+                        setSetupSpirit2('ocean');
+                      }}
+                      className="mini-action-btn"
+                    >
+                      🌊 해안 수장 (강물 + 바다)
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSetupSpirit1('thunderspeaker');
+                        setSetupSpirit2('bringer');
+                      }}
+                      className="mini-action-btn"
+                    >
+                      🦅 다한·공포 (천둥 + 악몽)
+                    </button>
+                    <button
+                      onClick={() => {
+                        setSetupSpirit1('fangs');
+                        setSetupSpirit2('keeper');
+                      }}
+                      className="mini-action-btn"
+                    >
+                      🌿 야생 확장 (송곳니 + 수호자)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mode-switch-grid">
+                  <div className="panel-box">
+                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#fde047', marginBottom: '6px' }}>
+                      정령 1 (보드 {setupBoard} 시작)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '5px' }}>
+                      {(Object.keys(SPIRITS) as SpiritId[]).map((sid) => {
+                        const sp = SPIRITS[sid];
+                        return (
+                          <button
+                            key={sid}
+                            disabled={setupSpirit2 === sid}
+                            onClick={() => setSetupSpirit1(sid)}
+                            className={`choice-btn ${setupSpirit1 === sid ? 'active' : ''}`}
+                            style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 8px' }}
+                          >
+                            <img
+                              src={sp.portraitImage}
+                              alt={sp.name}
+                              style={{ width: '22px', height: '22px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
+                            />
+                            <span style={{ fontSize: '11.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {sp.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="panel-box">
+                    <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#7dd3fc', marginBottom: '6px' }}>
+                      정령 2 (보드 {setupBoard2} 시작)
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(175px, 1fr))', gap: '5px' }}>
+                      {(Object.keys(SPIRITS) as SpiritId[]).map((sid) => {
+                        const sp = SPIRITS[sid];
+                        return (
+                          <button
+                            key={sid}
+                            disabled={setupSpirit1 === sid}
+                            onClick={() => setSetupSpirit2(sid)}
+                            className={`choice-btn ${setupSpirit2 === sid ? 'active' : ''}`}
+                            style={{ textAlign: 'left', display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 8px' }}
+                          >
+                            <img
+                              src={sp.portraitImage}
+                              alt={sp.name}
+                              style={{ width: '22px', height: '22px', borderRadius: '5px', objectFit: 'cover', flexShrink: 0 }}
+                            />
+                            <span style={{ fontSize: '11.5px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {sp.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* 3. 보드 & 확장 설정 */}
+            <div className="mode-switch-grid" style={{ marginTop: '14px' }}>
+              <div>
+                <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', margin: '0 0 6px' }}>3. 섬 보드 (A · B · C · D)</h2>
+                {playMode === 'solo' ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '7px' }}>
+                    {(['A', 'B', 'C', 'D'] as BoardId[]).map((bid) => (
+                      <button
+                        key={bid}
+                        onClick={() => setSetupBoard(bid)}
+                        className={`mode-btn ${setupBoard === bid ? 'active' : ''}`}
+                        style={{ padding: '8px 10px' }}
+                      >
+                        <div style={{ fontWeight: 700, fontSize: '13px' }}>{BOARDS[bid].name}</div>
+                        <div style={{ fontSize: '11px', color: '#cbd5e1', marginTop: '2px' }}>
+                          {BOARDS[bid].description}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="panel-box" style={{ fontSize: '12px', color: '#cbd5e1' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '6px' }}>
+                      <span>정령 1 보드:</span>
+                      {(['A', 'B', 'C', 'D'] as BoardId[]).map((bid) => (
+                        <button
+                          key={`b1_${bid}`}
+                          disabled={setupBoard2 === bid}
+                          onClick={() => setSetupBoard(bid)}
+                          className={`mini-action-btn ${setupBoard === bid ? 'btn-purple-solid' : ''}`}
+                        >
+                          {bid}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <span>정령 2 보드:</span>
+                      {(['A', 'B', 'C', 'D'] as BoardId[]).map((bid) => (
+                        <button
+                          key={`b2_${bid}`}
+                          disabled={setupBoard === bid}
+                          onClick={() => setSetupBoard2(bid)}
+                          className={`mini-action-btn ${setupBoard2 === bid ? 'btn-purple-solid' : ''}`}
+                        >
+                          {bid}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ marginTop: '6px', color: '#86efac' }}>
+                      선택된 2보드: <strong>보드 {setupBoard} + 보드 {setupBoard2}</strong> (공포 풀 8, 황폐 풀 5)
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <h2 style={{ fontSize: '14.5px', color: '#7dd3fc', margin: '0 0 6px' }}>
+                  4. [가지와 발톱] 확장
+                </h2>
+                <button
+                  onClick={() => setSetupBranchClaw((v) => !v)}
+                  className={`mode-btn ${setupBranchClaw ? 'active' : ''}`}
+                  style={{ width: '100%' }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: '13px' }}>
+                    {setupBranchClaw ? '✅ 가지와 발톱 확장 포함 (권장)' : '⬜ 기본판 규칙만 사용'}
+                  </div>
+                  <div style={{ fontSize: '11.5px', color: '#cbd5e1', marginTop: '3px' }}>
+                    {setupBranchClaw
+                      ? '사건 덱 + 4대 토큰(🐾야수 · 🌿덤불 · 🦠질병 · ⚔️투쟁) 활성화'
+                      : '기본판의 침략자·공포·역병 규칙만 먼저 연습합니다.'}
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end' }}>
+              <button
+                disabled={!canStartTwoHanded}
+                onClick={startNewGame}
+                className="action-primary-btn btn-sky"
+                style={{ padding: '12px 24px', fontSize: '15px' }}
+              >
+                게임 시작하기 →
+              </button>
+            </div>
           </div>
+          {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
         </div>
-        {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
-      </div>
+      </LocalizationProvider>
     );
   }
 
@@ -375,7 +453,12 @@ export function App() {
       state,
       state.pendingInteraction.range,
       state.pendingInteraction.requiredTerrain,
-      state.pendingInteraction.requiresBeastOrTerrain
+      state.pendingInteraction.requiresBeastOrTerrain,
+      state.pendingInteraction.requiredTerrains,
+      state.pendingInteraction.requiresNoBlight,
+      state.pendingInteraction.requiresDahan,
+      state.pendingInteraction.requiresDahanOrInvader,
+      state.pendingInteraction.requiresCoastal
     );
   }
 
@@ -399,132 +482,140 @@ export function App() {
   }, 0);
 
   return (
-    <div className="app-shell">
-      <TopHudBar
-        state={state}
-        canUndo={history.length > 0}
-        onUndo={handleUndo}
-        onOpenRulebook={() => setShowRulebook(true)}
-        onOpenSetup={() => setInSetupScreen(true)}
-        onSwitchSpirit={(idx) => commitState((s) => setActiveSpirit(s, idx))}
-      />
+    <LocalizationProvider
+      koreanOverlay={koreanOverlay}
+      onToggle={() => setKoreanOverlay((v) => !v)}
+    >
+      <div className="app-shell">
+        <TopHudBar
+          state={state}
+          canUndo={history.length > 0}
+          onUndo={handleUndo}
+          onOpenRulebook={() => setShowRulebook(true)}
+          onOpenSetup={() => setInSetupScreen(true)}
+          onSwitchSpirit={(idx) => commitState((s) => setActiveSpirit(s, idx))}
+        />
 
-      {state.phase === 'game_over' && (
-        <div
-          className={`game-over-banner ${
-            state.gameResult.status === 'victory' ? 'victory' : 'defeat'
-          }`}
-        >
-          <div>
-            <div style={{ fontSize: '18px', fontWeight: 800 }}>
-              {state.gameResult.status === 'victory'
-                ? '🏆 정령의 승리!'
-                : '💀 섬이 정복당했습니다 (패배)'}
+        {state.phase === 'game_over' && (
+          <div
+            className={`game-over-banner ${
+              state.gameResult.status === 'victory' ? 'victory' : 'defeat'
+            }`}
+          >
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 800 }}>
+                {state.gameResult.status === 'victory'
+                  ? '🏆 정령의 승리!'
+                  : '💀 섬이 정복당했습니다 (패배)'}
+              </div>
+              <div style={{ fontSize: '13.5px', color: '#f1f5f9', marginTop: '3px' }}>
+                {state.gameResult.reason}
+              </div>
             </div>
-            <div style={{ fontSize: '13.5px', color: '#f1f5f9', marginTop: '3px' }}>
-              {state.gameResult.reason}
-            </div>
+            <button onClick={() => setInSetupScreen(true)} className="action-primary-btn btn-sky">
+              다시 도전하기
+            </button>
           </div>
-          <button onClick={() => setInSetupScreen(true)} className="action-primary-btn btn-sky">
-            다시 도전하기
+        )}
+
+        <ActionBanner
+          state={state}
+          onSelectGrowth={(gid) => commitState((s) => selectGrowthOption(s, gid))}
+          onGainEnergy={() => commitState(gainTurnEnergyAndProceed)}
+          onConfirmCards={() => commitState(confirmPlayedCards)}
+          onFinishFast={() => commitState(finishFastPowers)}
+          onResolveBlighted={() => commitState(resolveBlightedIslandStep)}
+          onResolveFear={() => commitState(resolveNextFearCard)}
+          onResolveRavage={() => commitState(resolveRavagePhase)}
+          onResolveBuild={() => commitState(resolveBuildPhase)}
+          onResolveExplore={() => commitState(resolveExplorePhase)}
+          onResolveAdvance={() => commitState(resolveInvaderAdvance)}
+          onFinishSlow={() => commitState(finishSlowPowers)}
+          onResolveTimePasses={() => commitState(resolveTimePasses)}
+          onOpenCardsTabOnMobile={() => setMobileTab('cards')}
+        />
+
+        <InteractionPanel
+          state={state}
+          validLandIds={validLandIds}
+          selectedTrack={presenceTrackChoice}
+          onChangeTrack={setPresenceTrackChoice}
+          onPlacePresence={(landId, track) => commitState((s) => placePresence(s, landId, track))}
+          onDrawDeckChoice={(deckType) => commitState((s) => drawPowerCardChoices(s, deckType))}
+          onPickDraftCard={(cardId) => commitState((s) => pickDraftedPowerCard(s, cardId))}
+          onForgetCard={(cardId) => commitState((s) => forgetCardForMajor(s, cardId))}
+          onSelectTargetSpirit={(idx) => commitState((s) => selectTargetSpiritForPower(s, idx))}
+          onCancelPowerTarget={() => commitState(cancelPendingPowerTarget)}
+          onApplyDamage={(t) => commitState((s) => applyDamageAllocation(s, t))}
+          onFinishDamage={() => commitState(finishDamageAllocation)}
+          onApplyDestroy={(t) => commitState((s) => applyDestroyChoice(s, t))}
+          onMovePushGather={(pt, adj) => commitState((s) => movePiecePushGather(s, pt, adj))}
+          onFinishPushGather={() => commitState(finishPushGather)}
+          onResolveEventChoice={(cid) => commitState((s) => resolveEventChoice(s, cid))}
+          onAdvanceEventStep={() => commitState(advanceEventCardStep)}
+        />
+
+        {/* 메인 2열 보드 그리드 (모바일에서는 선택된 탭만 표시) */}
+        <div className="main-board-grid">
+          <div className={mobileTab !== 'map' ? 'hide-on-mobile-pane' : ''}>
+            <IslandBoardSvg
+              state={state}
+              validLandIds={validLandIds}
+              selectedLandId={selectedLandId}
+              onSelectLand={handleLandClick}
+            />
+          </div>
+
+          <div className={mobileTab === 'map' ? 'hide-on-mobile-pane' : ''}>
+            <SpiritBoardPanel
+              state={state}
+              mobilePane={
+                isMobileViewport && mobileTab !== 'map' ? mobileTab : undefined
+              }
+              onTogglePlayCard={(cid) => commitState((s) => togglePlayCard(s, cid))}
+              onToggleMakeFast={(cid) => commitState((s) => toggleMakeCardFast(s, cid))}
+              onActivatePower={(st, sid, sIdx) =>
+                commitState((s) => startPowerActivation(s, st, sid, sIdx))
+              }
+              onSkipCard={(cid, sIdx) => commitState((s) => skipRemainingPowerCard(s, cid, sIdx))}
+              onConvertPresenceToBeast={(lid, sIdx) =>
+                commitState((s) => convertPresenceToBeast(s, lid, sIdx))
+              }
+              onToggleGreenSacrifice={(sIdx) =>
+                commitState((s) => toggleGreenSacrifice(s, sIdx))
+              }
+            />
+          </div>
+        </div>
+
+        {/* 모바일 하단 고정 3탭 네비게이션 */}
+        <nav className="mobile-bottom-nav">
+          <button
+            onClick={() => setMobileTab('map')}
+            className={`mobile-nav-btn ${mobileTab === 'map' ? 'active' : ''}`}
+          >
+            🗺️ 섬 보드
           </button>
-        </div>
-      )}
+          <button
+            onClick={() => setMobileTab('spirit')}
+            className={`mobile-nav-btn ${mobileTab === 'spirit' ? 'active' : ''}`}
+          >
+            🖼️ 정령 보드
+          </button>
+          <button
+            onClick={() => setMobileTab('cards')}
+            className={`mobile-nav-btn ${mobileTab === 'cards' ? 'active' : ''}`}
+          >
+            🃏 카드·기록
+            {totalPendingPowers > 0 && (
+              <span className="badge-mini badge-info">{totalPendingPowers}</span>
+            )}
+          </button>
+        </nav>
 
-      <ActionBanner
-        state={state}
-        onSelectGrowth={(gid) => commitState((s) => selectGrowthOption(s, gid))}
-        onGainEnergy={() => commitState(gainTurnEnergyAndProceed)}
-        onConfirmCards={() => commitState(confirmPlayedCards)}
-        onFinishFast={() => commitState(finishFastPowers)}
-        onResolveBlighted={() => commitState(resolveBlightedIslandStep)}
-        onResolveFear={() => commitState(resolveNextFearCard)}
-        onResolveRavage={() => commitState(resolveRavagePhase)}
-        onResolveBuild={() => commitState(resolveBuildPhase)}
-        onResolveExplore={() => commitState(resolveExplorePhase)}
-        onResolveAdvance={() => commitState(resolveInvaderAdvance)}
-        onFinishSlow={() => commitState(finishSlowPowers)}
-        onResolveTimePasses={() => commitState(resolveTimePasses)}
-        onOpenCardsTabOnMobile={() => setMobileTab('cards')}
-      />
-
-      <InteractionPanel
-        state={state}
-        validLandIds={validLandIds}
-        selectedTrack={presenceTrackChoice}
-        onChangeTrack={setPresenceTrackChoice}
-        onPlacePresence={(landId, track) => commitState((s) => placePresence(s, landId, track))}
-        onDrawDeckChoice={(deckType) => commitState((s) => drawPowerCardChoices(s, deckType))}
-        onPickDraftCard={(cardId) => commitState((s) => pickDraftedPowerCard(s, cardId))}
-        onForgetCard={(cardId) => commitState((s) => forgetCardForMajor(s, cardId))}
-        onSelectTargetSpirit={(idx) => commitState((s) => selectTargetSpiritForPower(s, idx))}
-        onCancelPowerTarget={() => commitState(cancelPendingPowerTarget)}
-        onApplyDamage={(t) => commitState((s) => applyDamageAllocation(s, t))}
-        onFinishDamage={() => commitState(finishDamageAllocation)}
-        onApplyDestroy={(t) => commitState((s) => applyDestroyChoice(s, t))}
-        onMovePushGather={(pt, adj) => commitState((s) => movePiecePushGather(s, pt, adj))}
-        onFinishPushGather={() => commitState(finishPushGather)}
-        onResolveEventChoice={(cid) => commitState((s) => resolveEventChoice(s, cid))}
-        onAdvanceEventStep={() => commitState(advanceEventCardStep)}
-      />
-
-      {/* 메인 2열 보드 그리드 (모바일에서는 선택된 탭만 표시) */}
-      <div className="main-board-grid">
-        <div className={mobileTab !== 'map' ? 'hide-on-mobile-pane' : ''}>
-          <IslandBoardSvg
-            state={state}
-            validLandIds={validLandIds}
-            selectedLandId={selectedLandId}
-            onSelectLand={handleLandClick}
-          />
-        </div>
-
-        <div className={mobileTab === 'map' ? 'hide-on-mobile-pane' : ''}>
-          <SpiritBoardPanel
-            state={state}
-            mobilePane={
-              isMobileViewport && mobileTab !== 'map' ? mobileTab : undefined
-            }
-            onTogglePlayCard={(cid) => commitState((s) => togglePlayCard(s, cid))}
-            onToggleMakeFast={(cid) => commitState((s) => toggleMakeCardFast(s, cid))}
-            onActivatePower={(st, sid, sIdx) =>
-              commitState((s) => startPowerActivation(s, st, sid, sIdx))
-            }
-            onSkipCard={(cid, sIdx) => commitState((s) => skipRemainingPowerCard(s, cid, sIdx))}
-            onConvertPresenceToBeast={(lid, sIdx) =>
-              commitState((s) => convertPresenceToBeast(s, lid, sIdx))
-            }
-          />
-        </div>
+        {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
       </div>
-
-      {/* 모바일 하단 고정 3탭 네비게이션 */}
-      <nav className="mobile-bottom-nav">
-        <button
-          onClick={() => setMobileTab('map')}
-          className={`mobile-nav-btn ${mobileTab === 'map' ? 'active' : ''}`}
-        >
-          🗺️ 섬 보드
-        </button>
-        <button
-          onClick={() => setMobileTab('spirit')}
-          className={`mobile-nav-btn ${mobileTab === 'spirit' ? 'active' : ''}`}
-        >
-          🖼️ 정령 보드
-        </button>
-        <button
-          onClick={() => setMobileTab('cards')}
-          className={`mobile-nav-btn ${mobileTab === 'cards' ? 'active' : ''}`}
-        >
-          🃏 카드·기록
-          {totalPendingPowers > 0 && (
-            <span className="badge-mini badge-info">{totalPendingPowers}</span>
-          )}
-        </button>
-      </nav>
-
-      {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
-    </div>
+    </LocalizationProvider>
   );
 }
 
