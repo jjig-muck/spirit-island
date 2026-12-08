@@ -1,0 +1,16 @@
+{
+  "name": "정령섬 + 가지와 발톱 (솔로 · 투핸드)",
+  "short_name": "정령섬",
+  "description": "보드게임 정령섬 기본판 및 가지와 발톱 확장을 혼자 또는 투핸드로 플레이하는 웹 앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b141a",
+  "theme_color": "#0b141a",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

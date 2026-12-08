@@ -1,0 +1,260 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  addFear,
+  applyBlightToLand,
+  checkVictoryOrDefeat,
+  confirmPlayedCards,
+  createInitialGameState,
+  finishFastPowers,
+  finishSlowPowers,
+  gainTurnEnergyAndProceed,
+  placePresence,
+  resolveBuildPhase,
+  resolveExplorePhase,
+  resolveInvaderAdvance,
+  resolveRavagePhase,
+  resolveTimePasses,
+  selectGrowthOption,
+  selectTargetSpiritForPower,
+  setActiveSpirit,
+  startPowerActivation,
+  togglePlayCard,
+} from '../src/engine/gameEngine';
+import {
+  getActiveElements,
+  getSpiritPresence,
+  getValidTargetLandIds,
+  syncLandTotalPresence,
+} from '../src/engine/helpers';
+
+test('초기 셋업: 보드 A + 바위의 생명력 + 가지와 발톱 검증', () => {
+  const state = createInitialGameState('earth', 'A', true);
+  assert.equal(state.turn, 1);
+  assert.equal(state.blightPool, 3); // 1인 솔로 에라타: 3개
+  assert.equal(state.fearPoolMax, 4);
+  assert.equal(state.fearDeck.length, 9);
+  assert.ok(state.buildSlot !== null, '초기 탐험 카드가 건설 슬롯으로 이동해야 함');
+
+  const land2 = state.lands.find((l) => l.id === 2)!;
+  assert.equal(land2.cities.length, 1);
+  assert.equal(land2.disease, 1, '보드 A 2번에 초기 질병 토큰 1개');
+
+  const land5 = state.lands.find((l) => l.id === 5)!;
+  assert.equal(land5.beasts, 1, '보드 A 5번에 초기 야수 토큰 1개');
+  assert.equal(land5.presence, 1);
+
+  const land6 = state.lands.find((l) => l.id === 6)!;
+  assert.equal(land6.presence, 2, '바위의 생명력은 6번 산악에 성지(현신 2개) 시작');
+});
+
+test('약탈 규칙: 투쟁 무효화 + 성지 방어 + 다한 반격 검증', () => {
+  const state = createInitialGameState('earth', 'A', true);
+  state.phase = 'invader_ravage';
+  state.ravageSlot = { id: 'test_ravage', stage: 1, terrains: ['mountain'], label: '1단계 · 산악' };
+
+  // 6번 구역(산악, 성지 현신2 -> 자동 방어 3): 마을 1(공격2) + 탐험가 1(공격1) + 투쟁 1(마을 공격 무효화) + 다한 2
+  const land6 = state.lands.find((l) => l.id === 6)!;
+  land6.towns.push({ id: 't1', type: 'town', damage: 0 });
+  land6.explorers.push({ id: 'e1', type: 'explorer', damage: 0 });
+  land6.strife = 1;
+  land6.dahan = [
+    { id: 'd1', damage: 0 },
+    { id: 'd2', damage: 0 },
+  ];
+
+  const afterRavage = resolveRavagePhase(state);
+  const updated6 = afterRavage.lands.find((l) => l.id === 6)!;
+
+  assert.equal(updated6.strife, 0, '약탈 후 투쟁 토큰은 소모됨');
+  assert.equal(updated6.blight, 0, '방어 3 덕분에 황폐 미발생');
+  assert.equal(updated6.dahan.length, 2, '다한 2명 생존');
+  assert.equal(updated6.towns.length, 0, '다한 반격(피해 4)으로 마을 처치');
+  assert.equal(updated6.explorers.length, 0, '다한 반격으로 탐험가 처치');
+});
+
+test('질병 토큰 건설 저지 & 덤불 토큰 탐험 저지 검증', () => {
+  let state = createInitialGameState('river', 'A', true);
+  // 2번 구역(습지)에는 초기 질병 1개 있음. 건설 슬롯에 습지 배치
+  state.phase = 'invader_build';
+  state.buildSlot = { id: 'test_build', stage: 1, terrains: ['wetland'], label: '1단계 · 습지' };
+  const land2Before = state.lands.find((l) => l.id === 2)!;
+  const townsBefore = land2Before.towns.length;
+
+  state = resolveBuildPhase(state);
+  const land2After = state.lands.find((l) => l.id === 2)!;
+  assert.equal(land2After.disease, 0, '질병 토큰 1개 제거');
+  assert.equal(land2After.towns.length, townsBefore, '질병으로 인해 건설 저지됨');
+
+  // 탐험: 정글 구역(3번)에 덤불 1개 배치 후 정글 탐험 카드 실행
+  const land3 = state.lands.find((l) => l.id === 3)!;
+  land3.wilds = 1;
+  land3.explorers = [];
+  state.invaderDeck = [{ id: 'test_exp', stage: 1, terrains: ['jungle'], label: '1단계 · 정글' }];
+  state.phase = 'invader_explore';
+
+  state = resolveExplorePhase(state);
+  const land3After = state.lands.find((l) => l.id === 3)!;
+  assert.equal(land3After.wilds, 0, '덤불 토큰이 소모됨');
+  assert.equal(land3After.explorers.length, 0, '덤불 덕분에 탐험가 배치 저지됨');
+});
+
+test('황폐 연쇄 및 역병 카드 뒤집힘 검증', () => {
+  let state = createInitialGameState('earth', 'A', true);
+  // 4번 구역에는 이미 blight=1. 여기에 황폐 1 추가하면 연쇄 발생 + blightPool(3 -> 2 -> 1)
+  state = applyBlightToLand(state, 4);
+  const land4 = state.lands.find((l) => l.id === 4)!;
+  assert.equal(land4.blight, 2);
+  assert.equal(state.blightPool, 1, '황폐 + 연쇄로 풀에서 2개 소모되어 1 남음');
+  assert.equal(state.isBlightedIsland, false);
+
+  // 아직 황폐가 없는 6번 구역에 황폐 추가 -> 풀 0 되며 연쇄 없이 역병 카드 뒤집힘
+  state = applyBlightToLand(state, 6);
+  assert.equal(state.isBlightedIsland, true);
+  assert.ok(state.blightPool >= 4, '황폐한 섬으로 뒤집히며 추가 황폐 토큰 공급');
+});
+
+test('공포 레벨 상승 및 공포 레벨 2 승리 조건 검증', () => {
+  let state = createInitialGameState('lightning', 'A', false);
+  // 공포 12점(=공포 카드 3장) 획득 -> 공포 레벨 2 달성
+  state = addFear(state, 12);
+  assert.equal(state.earnedFearCards.length, 3);
+  assert.equal(state.terrorLevel, 2);
+
+  // 공포 레벨 2에서 도시·마을이 없으면(탐험가는 남아있어도) 승리!
+  state.lands.forEach((l) => {
+    l.cities = [];
+    l.towns = [];
+  });
+  state.lands[0].explorers.push({ id: 'exp_left', type: 'explorer', damage: 0 });
+  const checked = checkVictoryOrDefeat(state);
+  assert.equal(checked.phase, 'game_over');
+  assert.equal(checked.gameResult.status, 'victory');
+});
+
+test('한 턴 전체 루프(정령 성장 -> 에너지 -> 카드 -> 빠른 능력 -> 침략자 -> 느린 능력 -> 시간 흐름) 정상 진행', () => {
+  let state = createInitialGameState('earth', 'A', true);
+  // G3 성장 선택: 사거리 0 현신 배치 + 에너지 +2
+  state = selectGrowthOption(state, 'earth_g3');
+  assert.equal(state.pendingInteraction?.type, 'select_presence_land');
+  state = placePresence(state, 6, 'energy');
+  assert.equal(state.phase, 'spirit_energy');
+
+  state = gainTurnEnergyAndProceed(state);
+  assert.equal(state.phase, 'spirit_cards');
+  assert.equal(state.spirit.energy, 5, '성장(+2) + 에너지트랙 2칸째(3) = 5');
+
+  // 카드 1장 선택 (풍요로운 대지의 부름 - 비용 1)
+  state = togglePlayCard(state, 'earth_draw_fruitful');
+  assert.equal(state.spirit.energy, 4);
+  const els = getActiveElements(state);
+  assert.equal(els.earth, 1);
+
+  const validTargets = getValidTargetLandIds(state, { range: 1 });
+  assert.ok(validTargets.includes(6));
+
+  state = confirmPlayedCards(state);
+  assert.equal(state.phase, 'fast_powers');
+
+  state = finishFastPowers(state);
+  // 1턴에는 사건 카드 건너뛰므로 바로 약탈 단계 진입
+  assert.equal(state.phase, 'invader_ravage');
+
+  state = resolveRavagePhase(state);
+  assert.equal(state.phase, 'invader_build');
+
+  state = resolveBuildPhase(state);
+  assert.equal(state.phase, 'invader_explore');
+
+  state = resolveExplorePhase(state);
+  assert.equal(state.phase, 'invader_advance');
+
+  state = resolveInvaderAdvance(state);
+  assert.equal(state.phase, 'slow_powers');
+
+  state = finishSlowPowers(state);
+  assert.equal(state.phase, 'time_passes');
+
+  state = resolveTimePasses(state);
+  assert.equal(state.turn, 2);
+  assert.equal(state.phase, 'spirit_growth');
+  assert.equal(state.spirit.discardCardIds.length, 1);
+});
+
+test('투핸드(2정령): 2보드 맞물림 인접 및 2인 스케일링 셋업 검증', () => {
+  const state = createInitialGameState('earth', 'A', true, 'lightning');
+  assert.equal(state.spirits.length, 2);
+  assert.equal(state.lands.length, 16);
+  assert.equal(state.fearPoolMax, 8, '2인 공포 풀은 8');
+  assert.equal(state.blightPool, 5, '2인 건강한 섬 황폐 풀은 2*2+1=5');
+
+  // 맞물림 인접 확인 (A6 <-> B8, B7 / A7 <-> B7, B5)
+  const a6 = state.lands.find((l) => l.shortLabel === 'A6')!;
+  const a7 = state.lands.find((l) => l.shortLabel === 'A7')!;
+  const b5 = state.lands.find((l) => l.shortLabel === 'B5')!;
+  const b7 = state.lands.find((l) => l.shortLabel === 'B7')!;
+  const b8 = state.lands.find((l) => l.shortLabel === 'B8')!;
+
+  assert.ok(a6.adjacentIds.includes(b8.id) && b8.adjacentIds.includes(a6.id));
+  assert.ok(a6.adjacentIds.includes(b7.id) && b7.adjacentIds.includes(a6.id));
+  assert.ok(a7.adjacentIds.includes(b7.id) && b7.adjacentIds.includes(a7.id));
+  assert.ok(a7.adjacentIds.includes(b5.id) && b5.adjacentIds.includes(a7.id));
+
+  // 초기 현신 분리 확인 (바위: 보드 A A6/A5, 번개: 보드 B B5)
+  assert.equal(getSpiritPresence(a6, 'earth'), 2);
+  assert.equal(getSpiritPresence(b5, 'lightning'), 2);
+  assert.equal(getSpiritPresence(b5, 'earth'), 0);
+});
+
+test('투핸드(2정령): 두 정령 성장 -> 카드 -> 지원 능력 대상 정령 선택 -> 턴 진행', () => {
+  let state = createInitialGameState('earth', 'A', false, 'lightning');
+
+  // 정령 1(바위) 성장 -> 완료 후 자동으로 정령 2(번개)로 전환됨
+  state = selectGrowthOption(state, 'earth_g3');
+  state = placePresence(state, 6, 'energy');
+  assert.equal(state.phase, 'spirit_growth', '정령 2가 남았으므로 성장 단계 유지');
+  assert.equal(state.activeSpiritIndex, 1, '정령 2(번개)로 자동 전환');
+
+  // 정령 2(번개) 성장 -> 모두 완료 시 에너지 단계 진입
+  state = selectGrowthOption(state, 'lightning_g3');
+  const b5 = state.lands.find((l) => l.shortLabel === 'B5')!;
+  state = placePresence(state, b5.id, 'energy');
+  assert.equal(state.phase, 'spirit_energy');
+
+  state = gainTurnEnergyAndProceed(state);
+  assert.equal(state.phase, 'spirit_cards');
+
+  // 정령 2(번개)가 '번개의 은총'(targetSelf) 선택
+  state = setActiveSpirit(state, 1);
+  state = togglePlayCard(state, 'lightning_boon');
+  state = confirmPlayedCards(state);
+  assert.equal(state.phase, 'fast_powers');
+
+  // 번개의 은총 발동 시 투핸드에서는 대상 정령 선택 모달이 열림 -> 정령 1(바위)에게 부여!
+  state = startPowerActivation(state, 'card', 'lightning_boon', 1);
+  assert.equal(state.pendingInteraction?.type, 'select_target_spirit');
+  state = selectTargetSpiritForPower(state, 0);
+  assert.equal(state.spirits[0].extraFastAllowance, 2, '정령 1(바위)에게 빠른 전환 2회 적용됨');
+});
+
+test('투핸드(2정령): 합동 현신 구역 황폐 파괴 및 단일 정령 현신 전멸 패배 검증', () => {
+  let state = createInitialGameState('earth', 'A', false, 'river');
+  // A5 구역에는 바위 현신 1개 존재. 여기에 강물 현신 1개 추가(합동 구역)
+  const a5 = state.lands.find((l) => l.shortLabel === 'A5')!;
+  a5.presenceBySpirit.river = 1;
+  syncLandTotalPresence(a5);
+
+  state = applyBlightToLand(state, a5.id);
+  const updatedA5 = state.lands.find((l) => l.id === a5.id)!;
+  assert.equal(getSpiritPresence(updatedA5, 'earth'), 0, '바위 현신 1개 파괴');
+  assert.equal(getSpiritPresence(updatedA5, 'river'), 0, '강물 현신 1개 파괴');
+
+  // 강물 현신이 모두 사라졌는지 체크 (강물의 보드 B 초기 현신 B6도 제거 후 패배 확인)
+  const b6 = state.lands.find((l) => l.shortLabel === 'B6')!;
+  b6.presenceBySpirit.river = 0;
+  syncLandTotalPresence(b6);
+
+  const checked = checkVictoryOrDefeat(state);
+  assert.equal(checked.phase, 'game_over');
+  assert.equal(checked.gameResult.status, 'defeat');
+});
