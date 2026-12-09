@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BOARDS } from './data/boards';
 import { SPIRITS } from './data/spirits';
 import { ActionBanner } from './components/ActionBanner';
@@ -9,6 +9,11 @@ import { LocalizationProvider } from './components/LocalizationContext';
 import { RulebookModal } from './components/RulebookModal';
 import { SpiritBoardPanel } from './components/SpiritBoardPanel';
 import { TopHudBar } from './components/TopHudBar';
+import {
+  extractBoardVfxBurst,
+  type BoardVfxBurst,
+  type VfxActionHint,
+} from './utils/boardEffects';
 import {
   advanceEventCardStep,
   applyDamageAllocation,
@@ -65,6 +70,9 @@ export function App() {
   const [state, setState] = useState<GameState>(() =>
     createInitialGameState('earth', 'A', true)
   );
+  const stateRef = useRef<GameState>(state);
+  const vfxCounterRef = useRef<number>(0);
+  const [vfxBurst, setVfxBurst] = useState<BoardVfxBurst | null>(null);
   const [history, setHistory] = useState<GameState[]>([]);
   const [selectedLandId, setSelectedLandId] = useState<number | null>(null);
   const [showRulebook, setShowRulebook] = useState<boolean>(false);
@@ -75,31 +83,51 @@ export function App() {
   );
 
   useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
     const handleResize = () => setIsMobileViewport(window.innerWidth <= 900);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // 타겟팅이나 현신 배치 인터랙션이 시작되면 모바일에서는 자동으로 지도 탭으로 전환
-  const commitState = (updater: (prev: GameState) => GameState) => {
-    setState((prev) => {
-      const next = updater(prev);
-      if (next !== prev) {
-        setHistory((h) => [...h.slice(-39), prev]);
-        const t = next.pendingInteraction?.type;
-        if (t === 'select_power_target' || t === 'select_presence_land') {
-          setMobileTab('map');
-        }
-      }
-      return next;
-    });
+  // 상태 전이 실행 및 보드 VFX 추출 (모바일 자동 탭 전환 포함)
+  const commitState = (
+    updater: (prev: GameState) => GameState,
+    actionHint?: VfxActionHint
+  ) => {
+    const prev = stateRef.current;
+    const next = updater(prev);
+    if (next === prev) return;
+    stateRef.current = next;
+    setState(next);
+    setHistory((h) => [...h.slice(-39), prev]);
+
+    const t = next.pendingInteraction?.type;
+    if (t === 'select_power_target' || t === 'select_presence_land') {
+      setMobileTab('map');
+    }
+
+    const burst = extractBoardVfxBurst(
+      prev,
+      next,
+      vfxCounterRef.current + 1,
+      actionHint
+    );
+    if (burst) {
+      vfxCounterRef.current += 1;
+      setVfxBurst(burst);
+    }
   };
 
   const handleUndo = () => {
     if (history.length === 0) return;
     const prev = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
+    stateRef.current = prev;
     setState(prev);
+    setVfxBurst(null);
   };
 
   const startNewGame = () => {
@@ -112,9 +140,16 @@ export function App() {
             ? 'A'
             : 'B'
         : undefined;
-    setState(
-      createInitialGameState(setupSpirit1, setupBoard, setupBranchClaw, second, secondBoard)
+    const initial = createInitialGameState(
+      setupSpirit1,
+      setupBoard,
+      setupBranchClaw,
+      second,
+      secondBoard
     );
+    stateRef.current = initial;
+    setState(initial);
+    setVfxBurst(null);
     setHistory([]);
     setSelectedLandId(null);
     setMobileTab('map');
@@ -483,7 +518,10 @@ export function App() {
 
   const handleLandClick = (landId: number) => {
     if (state.pendingInteraction?.type === 'select_power_target') {
-      commitState((s) => selectPowerTargetLand(s, landId));
+      commitState((s) => selectPowerTargetLand(s, landId), {
+        type: 'power_target',
+        landId,
+      });
       return;
     }
     if (state.pendingInteraction?.type === 'select_presence_land') {
@@ -511,6 +549,7 @@ export function App() {
           state={state}
           validLandIds={validLandIds}
           selectedLandId={selectedLandId}
+          vfxBurst={vfxBurst}
           canUndo={history.length > 0}
           selectedTrack={presenceTrackChoice}
           onLandClick={handleLandClick}
@@ -545,7 +584,10 @@ export function App() {
             commitState((s) => forgetCardForMajor(s, cardId))
           }
           onSelectTargetSpirit={(idx) =>
-            commitState((s) => selectTargetSpiritForPower(s, idx))
+            commitState((s) => selectTargetSpiritForPower(s, idx), {
+              type: 'spirit_target',
+              spiritIndex: idx,
+            })
           }
           onCancelPowerTarget={() => commitState(cancelPendingPowerTarget)}
           onApplyDamage={(t) => commitState((s) => applyDamageAllocation(s, t))}
@@ -568,7 +610,10 @@ export function App() {
             commitState((s) => skipRemainingPowerCard(s, cid, sIdx))
           }
           onConvertPresenceToBeast={(lid, sIdx) =>
-            commitState((s) => convertPresenceToBeast(s, lid, sIdx))
+            commitState((s) => convertPresenceToBeast(s, lid, sIdx), {
+              type: 'convert_beast',
+              landId: lid,
+            })
           }
           onToggleGreenSacrifice={(sIdx) =>
             commitState((s) => toggleGreenSacrifice(s, sIdx))
@@ -645,7 +690,12 @@ export function App() {
           onDrawDeckChoice={(deckType) => commitState((s) => drawPowerCardChoices(s, deckType))}
           onPickDraftCard={(cardId) => commitState((s) => pickDraftedPowerCard(s, cardId))}
           onForgetCard={(cardId) => commitState((s) => forgetCardForMajor(s, cardId))}
-          onSelectTargetSpirit={(idx) => commitState((s) => selectTargetSpiritForPower(s, idx))}
+          onSelectTargetSpirit={(idx) =>
+            commitState((s) => selectTargetSpiritForPower(s, idx), {
+              type: 'spirit_target',
+              spiritIndex: idx,
+            })
+          }
           onCancelPowerTarget={() => commitState(cancelPendingPowerTarget)}
           onApplyDamage={(t) => commitState((s) => applyDamageAllocation(s, t))}
           onFinishDamage={() => commitState(finishDamageAllocation)}
@@ -663,6 +713,7 @@ export function App() {
               state={state}
               validLandIds={validLandIds}
               selectedLandId={selectedLandId}
+              vfxBurst={vfxBurst}
               onSelectLand={handleLandClick}
             />
           </div>
@@ -680,7 +731,10 @@ export function App() {
               }
               onSkipCard={(cid, sIdx) => commitState((s) => skipRemainingPowerCard(s, cid, sIdx))}
               onConvertPresenceToBeast={(lid, sIdx) =>
-                commitState((s) => convertPresenceToBeast(s, lid, sIdx))
+                commitState((s) => convertPresenceToBeast(s, lid, sIdx), {
+                  type: 'convert_beast',
+                  landId: lid,
+                })
               }
               onToggleGreenSacrifice={(sIdx) =>
                 commitState((s) => toggleGreenSacrifice(s, sIdx))

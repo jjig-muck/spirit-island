@@ -13,6 +13,7 @@ import {
 } from '../engine/helpers';
 import { useLocalization } from '../hooks/useLocalization';
 import type { ElementType, GamePhase, GameState, PieceGroupType } from '../types/game';
+import type { BoardVfxBurst } from '../utils/boardEffects';
 import { FanHandDock } from './FanHandDock';
 import { InteractionPanel } from './InteractionPanel';
 import {
@@ -30,6 +31,7 @@ interface GameStage3DProps {
   state: GameState;
   validLandIds: number[];
   selectedLandId: number | null;
+  vfxBurst?: BoardVfxBurst | null;
   canUndo: boolean;
   selectedTrack: 'energy' | 'plays';
   onLandClick: (landId: number) => void;
@@ -96,7 +98,7 @@ const MAJOR_STAGES: { label: string; phases: GamePhase[] }[] = [
 ];
 
 export const GameStage3D: React.FC<GameStage3DProps> = (props) => {
-  const { state, validLandIds, selectedLandId } = props;
+  const { state, validLandIds, selectedLandId, vfxBurst } = props;
   const { koreanOverlay, toggleKoreanOverlay } = useLocalization();
 
   const [cameraMode, setCameraMode] = useState<Camera3DMode>('3d');
@@ -300,6 +302,7 @@ export const GameStage3D: React.FC<GameStage3DProps> = (props) => {
         cameraMode={cameraMode}
         boardFocus={boardFocus}
         resetSignal={resetSignal}
+        vfxBurst={vfxBurst}
         onSelectLand={props.onLandClick}
         onHoverLand={setHoveredLandId}
       />
@@ -656,6 +659,29 @@ export const GameStage3D: React.FC<GameStage3DProps> = (props) => {
 
       {/* 중앙 상단 플로팅 컨텍스트 (단계 가이드 / 성장 선택 / 공포 미리보기 / 인터랙션 모달) */}
       <section className="stage3d-center-overlay">
+        {vfxBurst?.banner && (
+          <div
+            key={vfxBurst.id}
+            className={`vfx-callout-banner kind-${vfxBurst.banner.kind}`}
+            style={{
+              borderColor: vfxBurst.banner.accentColor,
+              boxShadow: `0 12px 30px rgba(0, 0, 0, 0.65), 0 0 22px ${vfxBurst.banner.accentColor}55`,
+            }}
+          >
+            {vfxBurst.banner.spiritId && (
+              <img
+                src={SPIRITS[vfxBurst.banner.spiritId].portraitImage}
+                alt=""
+                className="vfx-callout-portrait"
+              />
+            )}
+            <div className="vfx-callout-text">
+              <div className="vfx-callout-title">{vfxBurst.banner.title}</div>
+              <div className="vfx-callout-sub">{vfxBurst.banner.subtitle}</div>
+            </div>
+          </div>
+        )}
+
         {state.phase === 'game_over' && (
           <div
             className={`game-over-banner ${

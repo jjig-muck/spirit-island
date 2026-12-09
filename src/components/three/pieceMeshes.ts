@@ -12,6 +12,7 @@ interface SharedPieceAssets {
   sacredBeamMat: THREE.MeshBasicMaterial;
   tokenRimMat: Record<TokenType, THREE.MeshStandardMaterial>;
   tokenTopMat: Record<TokenType, THREE.MeshStandardMaterial>;
+  tokenGlowMat: Record<TokenType, THREE.MeshBasicMaterial>;
   // 공용 지오메트리
   expBaseGeo: THREE.CylinderGeometry;
   expBodyGeo: THREE.CylinderGeometry;
@@ -31,6 +32,7 @@ interface SharedPieceAssets {
   blightShardGeo: THREE.DodecahedronGeometry;
   tokenDiscGeo: THREE.CylinderGeometry;
   tokenFaceGeo: THREE.CircleGeometry;
+  tokenGlowRingGeo: THREE.TorusGeometry;
 }
 
 let cachedAssets: SharedPieceAssets | null = null;
@@ -115,13 +117,16 @@ function getSharedAssets(): SharedPieceAssets {
 
   const tokenRimMat = {} as Record<TokenType, THREE.MeshStandardMaterial>;
   const tokenTopMat = {} as Record<TokenType, THREE.MeshStandardMaterial>;
+  const tokenGlowMat = {} as Record<TokenType, THREE.MeshBasicMaterial>;
 
   (['beasts', 'wilds', 'disease', 'strife'] as TokenType[]).forEach((tt) => {
     const info = TOKEN_COLORS[tt];
     tokenRimMat[tt] = new THREE.MeshStandardMaterial({
       color: info.rim,
-      roughness: 0.55,
-      metalness: 0.1,
+      emissive: info.bg,
+      emissiveIntensity: 0.24,
+      roughness: 0.45,
+      metalness: 0.14,
     });
     const tex = textureLoader.load(info.icon);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -129,10 +134,17 @@ function getSharedAssets(): SharedPieceAssets {
     tokenTopMat[tt] = new THREE.MeshStandardMaterial({
       map: tex,
       color: '#ffffff',
-      roughness: 0.42,
+      emissive: info.bg,
+      emissiveIntensity: 0.16,
+      roughness: 0.36,
       metalness: 0.06,
       transparent: true,
       alphaTest: 0.05,
+    });
+    tokenGlowMat[tt] = new THREE.MeshBasicMaterial({
+      color: info.bg,
+      transparent: true,
+      opacity: 0.72,
     });
   });
 
@@ -147,6 +159,7 @@ function getSharedAssets(): SharedPieceAssets {
     sacredBeamMat,
     tokenRimMat,
     tokenTopMat,
+    tokenGlowMat,
     expBaseGeo: new THREE.CylinderGeometry(0.085, 0.095, 0.028, 16),
     expBodyGeo: new THREE.CylinderGeometry(0.036, 0.052, 0.145, 12),
     expHeadGeo: new THREE.SphereGeometry(0.044, 12, 10),
@@ -163,8 +176,9 @@ function getSharedAssets(): SharedPieceAssets {
     sacredBeamGeo: new THREE.CylinderGeometry(0.06, 0.14, 0.58, 18, 1, true),
     blightCoreGeo: new THREE.ConeGeometry(0.095, 0.23, 6),
     blightShardGeo: new THREE.DodecahedronGeometry(0.065, 0),
-    tokenDiscGeo: new THREE.CylinderGeometry(0.105, 0.105, 0.036, 20),
-    tokenFaceGeo: new THREE.CircleGeometry(0.096, 20),
+    tokenDiscGeo: new THREE.CylinderGeometry(0.148, 0.155, 0.056, 22),
+    tokenFaceGeo: new THREE.CircleGeometry(0.136, 22),
+    tokenGlowRingGeo: new THREE.TorusGeometry(0.156, 0.013, 8, 24),
   };
 
   return cachedAssets;
@@ -329,21 +343,26 @@ export function createBlightMesh(): THREE.Group {
   return group;
 }
 
-// 가지와 발톱 4대 토큰 (원반 + 공식 아이콘 텍스처)
+// 가지와 발톱 4대 토큰 (확대 원반 + 공식 아이콘 텍스처 + 발광 테두리)
 export function createTokenDiscMesh(tokenType: TokenType): THREE.Group {
   const a = getSharedAssets();
   const group = new THREE.Group();
 
   const disc = new THREE.Mesh(a.tokenDiscGeo, a.tokenRimMat[tokenType]);
-  disc.position.y = 0.018;
+  disc.position.y = 0.028;
   disc.castShadow = true;
   disc.receiveShadow = true;
   group.add(disc);
 
   const top = new THREE.Mesh(a.tokenFaceGeo, a.tokenTopMat[tokenType]);
   top.rotation.x = -Math.PI * 0.5;
-  top.position.y = 0.037;
+  top.position.y = 0.058;
   group.add(top);
+
+  const ring = new THREE.Mesh(a.tokenGlowRingGeo, a.tokenGlowMat[tokenType]);
+  ring.rotation.x = Math.PI * 0.5;
+  ring.position.y = 0.054;
+  group.add(ring);
 
   return group;
 }
@@ -481,6 +500,13 @@ export function disposeDynamicGroup(group: THREE.Group): void {
         obj.material.dispose();
       }
     } else if (obj instanceof THREE.Line && obj.userData.disposeDynamic) {
+      obj.geometry.dispose();
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach((m) => m.dispose());
+      } else {
+        obj.material.dispose();
+      }
+    } else if (obj instanceof THREE.Points && obj.userData.disposeDynamic) {
       obj.geometry.dispose();
       if (Array.isArray(obj.material)) {
         obj.material.forEach((m) => m.dispose());

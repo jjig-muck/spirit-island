@@ -2555,3 +2555,148 @@ button:disabled {
 
 .fan-mini-btn.primary { background: #0284c7; border-color: #7dd3fc; }
 .fan-mini-btn.amber { background: #ca8a04; border-color: #fde047; }
+
+/* ================= 실시간 행동·토큰·정령 시전 VFX 콜아웃 ================= */
+.vfx-callout-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  border: 2px solid #facc15;
+  background: linear-gradient(135deg, rgba(11, 20, 35, 0.96), rgba(19, 32, 54, 0.94));
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  z-index: 38;
+  max-width: min(620px, 86vw);
+  animation: vfxBannerLifecycle 2.9s ease forwards;
+}
+
+.vfx-callout-banner.kind-spirit_fast {
+  background: linear-gradient(135deg, rgba(15, 29, 49, 0.96), rgba(30, 58, 138, 0.92));
+}
+
+.vfx-callout-banner.kind-spirit_slow {
+  background: linear-gradient(135deg, rgba(22, 18, 42, 0.96), rgba(59, 7, 100, 0.92));
+}
+
+.vfx-callout-banner.kind-invader {
+  background: linear-gradient(135deg, rgba(36, 17, 17, 0.96), rgba(124, 45, 18, 0.92));
+}
+
+.vfx-callout-portrait {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.vfx-callout-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vfx-callout-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vfx-callout-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes vfxBannerLifecycle {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+}
+
+/* 2D SVG 보드 실시간 VFX 애니메이션 */
+.svg-vfx-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: svgVfxRing 2.1s ease-out forwards;
+}
+
+.svg-vfx-float {
+  animation: svgVfxFloat 2.3s ease-out forwards;
+}
+
+.svg-vfx-trail {
+  animation: svgVfxTrail 1.8s ease-out forwards;
+}
+
+@keyframes svgVfxRing {
+  0% {
+    opacity: 1;
+    transform: scale(0.55);
+  }
+  65% {
+    opacity: 0.85;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes svgVfxFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.96);
+  }
+}
+
+@keyframes svgVfxTrail {
+  0% {
+    opacity: 0.95;
+    stroke-dashoffset: 60;
+  }
+  75% {
+    opacity: 0.9;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -20;
+  }
+}

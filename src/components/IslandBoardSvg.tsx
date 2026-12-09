@@ -9,11 +9,13 @@ import {
   matchesInvaderCard,
 } from '../engine/helpers';
 import type { GameState, LandState } from '../types/game';
+import type { BoardVfxBurst } from '../utils/boardEffects';
 
 interface IslandBoardSvgProps {
   state: GameState;
   validLandIds: number[];
   selectedLandId: number | null;
+  vfxBurst?: BoardVfxBurst | null;
   onSelectLand: (landId: number) => void;
 }
 
@@ -23,6 +25,7 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
   state,
   validLandIds,
   selectedLandId,
+  vfxBurst,
   onSelectLand,
 }) => {
   const [hoveredLandId, setHoveredLandId] = useState<number | null>(null);
@@ -474,6 +477,124 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
             );
           })}
         </g>
+
+        {/* Layer 5: 실시간 행동·토큰·정령 능력 VFX 오버레이 */}
+        {vfxBurst && (
+          <g key={vfxBurst.id} style={{ pointerEvents: 'none' }}>
+            {vfxBurst.trails.map((trail, idx) => {
+              const fromL = state.lands.find((l) => l.id === trail.fromLandId);
+              const toL = state.lands.find((l) => l.id === trail.toLandId);
+              if (!fromL || !toL) return null;
+              const midX = (fromL.center.x + toL.center.x) / 2;
+              const midY = (fromL.center.y + toL.center.y) / 2 - 42;
+              return (
+                <path
+                  key={`trail-${idx}`}
+                  d={`M ${fromL.center.x} ${fromL.center.y} Q ${midX} ${midY} ${toL.center.x} ${toL.center.y}`}
+                  fill="none"
+                  stroke={trail.color}
+                  strokeWidth="6"
+                  strokeDasharray="12 8"
+                  strokeLinecap="round"
+                  className="svg-vfx-trail"
+                />
+              );
+            })}
+
+            {vfxBurst.spiritCast &&
+              vfxBurst.spiritCast.targetLandIds.map((tid) => {
+                const land = state.lands.find((l) => l.id === tid);
+                if (!land || !vfxBurst.spiritCast) return null;
+                const cast = vfxBurst.spiritCast;
+                const color = SPIRITS[cast.spiritId].themeColor;
+                return (
+                  <g
+                    key={`cast-${tid}`}
+                    transform={`translate(${land.center.x}, ${land.center.y})`}
+                  >
+                    <circle
+                      cx="0"
+                      cy="0"
+                      r="74"
+                      fill="none"
+                      stroke={color}
+                      strokeWidth="7"
+                      className="svg-vfx-ring"
+                    />
+                    <g className="svg-vfx-float">
+                      <rect
+                        x="-96"
+                        y="-108"
+                        width="192"
+                        height="30"
+                        rx="15"
+                        fill="rgba(15, 23, 42, 0.94)"
+                        stroke={color}
+                        strokeWidth="2.5"
+                      />
+                      <text
+                        x="0"
+                        y="-88"
+                        textAnchor="middle"
+                        fill="#f8fafc"
+                        fontSize="14"
+                        fontWeight="800"
+                      >
+                        {cast.speed === 'fast' ? '⚡' : '🐢'} {cast.powerName}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+
+            {vfxBurst.pulses.map((pulse, idx) => {
+              const land = state.lands.find((l) => l.id === pulse.landId);
+              if (!land) return null;
+              const stackY =
+                vfxBurst.pulses
+                  .slice(0, idx)
+                  .filter((p) => p.landId === pulse.landId).length * 28;
+              return (
+                <g
+                  key={`pulse-${idx}`}
+                  transform={`translate(${land.center.x}, ${land.center.y})`}
+                >
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="64"
+                    fill="none"
+                    stroke={pulse.color}
+                    strokeWidth="6"
+                    className="svg-vfx-ring"
+                  />
+                  <g className="svg-vfx-float">
+                    <rect
+                      x="-74"
+                      y={-52 - stackY}
+                      width="148"
+                      height="26"
+                      rx="13"
+                      fill="rgba(9, 17, 31, 0.94)"
+                      stroke={pulse.color}
+                      strokeWidth="2"
+                    />
+                    <text
+                      x="0"
+                      y={-35 - stackY}
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize="13.5"
+                      fontWeight="800"
+                    >
+                      {pulse.label}
+                    </text>
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+        )}
       </svg>
 
       {/* 하단 1줄 구역 정보 + 아이콘 안내 */}

@@ -10,6 +10,7 @@ import {
   matchesInvaderCard,
 } from '../engine/helpers';
 import type { GameState, LandState } from '../types/game';
+import type { BoardVfxBurst } from '../utils/boardEffects';
 import { IslandBoardSvg } from './IslandBoardSvg';
 import {
   createBlightMesh,
@@ -22,6 +23,12 @@ import {
   createTownMesh,
   disposeDynamicGroup,
 } from './three/pieceMeshes';
+import {
+  type Active3DVfx,
+  createMoveTrailVfx,
+  createSpiritPowerVfx,
+  createTokenPulseVfx,
+} from './three/vfxEffects';
 
 export type Camera3DMode = '3d' | 'topdown';
 export type Camera3DFocus = 'all' | 'left' | 'right';
@@ -34,6 +41,7 @@ interface IslandBoard3DProps {
   cameraMode: Camera3DMode;
   boardFocus: Camera3DFocus;
   resetSignal: number;
+  vfxBurst?: BoardVfxBurst | null;
   onSelectLand: (landId: number) => void;
   onHoverLand: (landId: number | null) => void;
 }
@@ -178,6 +186,7 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
   cameraMode,
   boardFocus,
   resetSignal,
+  vfxBurst,
   onSelectLand,
   onHoverLand,
 }) => {
@@ -200,6 +209,7 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
     boardsGroup: THREE.Group;
     landsGroup: THREE.Group;
     arcGroup: THREE.Group;
+    vfxGroup: THREE.Group;
     hitMeshes: THREE.Mesh[];
     boardTextureCache: Map<string, THREE.Texture>;
     cameraTween: {
@@ -208,6 +218,10 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
       goalTarget: THREE.Vector3;
     };
     pulsingRings: { mesh: THREE.Mesh; baseOpacity: number }[];
+    activeVfx: Active3DVfx[];
+    lastBurstId: number;
+    landPiecesGroups: Map<number, THREE.Group>;
+    landPopAnimations: Map<number, { elapsed: number; duration: number }>;
   } | null>(null);
 
   // 1. WebGL 씬 초기화 (1회 실행)
@@ -333,9 +347,11 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
     const boardsGroup = new THREE.Group();
     const landsGroup = new THREE.Group();
     const arcGroup = new THREE.Group();
+    const vfxGroup = new THREE.Group();
     scene.add(boardsGroup);
     scene.add(landsGroup);
     scene.add(arcGroup);
+    scene.add(vfxGroup);
 
     const cameraTween = {
       active: false,
@@ -356,10 +372,15 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
       boardsGroup,
       landsGroup,
       arcGroup,
+      vfxGroup,
       hitMeshes: [],
       boardTextureCache: new Map(),
       cameraTween,
       pulsingRings: [],
+      activeVfx: [],
+      lastBurstId: 0,
+      landPiecesGroups: new Map(),
+      landPopAnimations: new Map(),
     };
 
     // 포인터 Raycaster (드래그 vs 클릭 구분)
@@ -421,13 +442,16 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
     });
     resizeObserver.observe(container);
 
-    // 애니메이션 루프
+    // 애니메이션 루프 (Three.js Clock: getDelta와 getElapsedTime 혼용 금지)
     const clock = new THREE.Clock();
+    let totalTime = 0;
     let rafId = 0;
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      totalTime += dt;
+      const t = totalTime;
 
       // 바다 물결 정점 애니메이션
       const posAttr = oceanGeo.attributes.position as THREE.BufferAttribute;
@@ -477,6 +501,38 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
           const s = 0.96 + 0.07 * pulse;
           item.mesh.scale.set(s, s, 1);
         }
+
+        // 활성 3D VFX 업데이트 및 종료 시 메모리 해제
+        for (let i = refs.activeVfx.length - 1; i >= 0; i--) {
+          const vfx = refs.activeVfx[i];
+          vfx.elapsed += dt;
+          const progress = Math.min(1, vfx.elapsed / vfx.duration);
+          vfx.update(progress, dt);
+          if (vfx.elapsed >= vfx.duration) {
+            refs.vfxGroup.remove(vfx.group);
+            disposeDynamicGroup(vfx.group);
+            refs.activeVfx.splice(i, 1);
+          }
+        }
+
+        // 토큰/말 배치 구역 탄성 착지 바운스 애니메이션
+        refs.landPopAnimations.forEach((anim, landId) => {
+          anim.elapsed += dt;
+          const pGroup = refs.landPiecesGroups.get(landId);
+          if (anim.elapsed >= anim.duration) {
+            if (pGroup) {
+              pGroup.position.y = 0;
+              pGroup.scale.setScalar(1);
+            }
+            refs.landPopAnimations.delete(landId);
+          } else if (pGroup) {
+            const p = anim.elapsed / anim.duration;
+            const bounce = Math.sin(p * Math.PI) * (1 - p * 0.4);
+            pGroup.position.y = bounce * 0.14;
+            const s = 1 + bounce * 0.22;
+            pGroup.scale.setScalar(s);
+          }
+        });
       }
 
       controls.update();
@@ -498,6 +554,10 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
         disposeDynamicGroup(refs.boardsGroup);
         disposeDynamicGroup(refs.landsGroup);
         disposeDynamicGroup(refs.arcGroup);
+        disposeDynamicGroup(refs.vfxGroup);
+        refs.activeVfx = [];
+        refs.landPiecesGroups.clear();
+        refs.landPopAnimations.clear();
         refs.boardTextureCache.forEach((tex) => tex.dispose());
         refs.boardTextureCache.clear();
         sceneRefs.current = null;
@@ -608,6 +668,7 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
     disposeDynamicGroup(refs.landsGroup);
     refs.hitMeshes = [];
     refs.pulsingRings = [];
+    refs.landPiecesGroups.clear();
 
     const isTwoBoards = state.boardIds.length > 1;
     const isTargetingMode =
@@ -698,8 +759,11 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
         }
       }
 
-      // 3D 입체 말·토큰 배치
-      populateLandPieces(landGroup, land, state);
+      // 3D 입체 말·토큰 배치 (착지 바운스 애니메이션을 위해 별도 그룹으로 분리)
+      const piecesGroup = new THREE.Group();
+      populateLandPieces(piecesGroup, land, state);
+      landGroup.add(piecesGroup);
+      refs.landPiecesGroups.set(land.id, piecesGroup);
 
       // 플로팅 한국어 빌보드 라벨
       const labelSprite = createLandLabelSprite({
@@ -759,6 +823,68 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
     }
   }, [state.lands, state.boardIds.length, hoveredLandId, selectedLandId]);
 
+  // 6. 상태 변화에 따른 실시간 3D VFX (토큰 배치 비콘 · 이동 궤적 · 정령 고유 이펙트)
+  useEffect(() => {
+    const refs = sceneRefs.current;
+    if (!refs || !vfxBurst) return;
+    if (vfxBurst.id === refs.lastBurstId) return;
+    refs.lastBurstId = vfxBurst.id;
+
+    const isTwoBoards = state.boardIds.length > 1;
+    const findWorld = (landId: number): { x: number; z: number } | null => {
+      const land = state.lands.find((l) => l.id === landId);
+      if (!land) return null;
+      return toWorldPos(land.center.x, land.center.y, isTwoBoards);
+    };
+
+    // 구역별 펄스 스폰 (같은 구역 내 여러 변화는 수직 스택 오프셋)
+    const stackCounter = new Map<number, number>();
+    for (const pulse of vfxBurst.pulses) {
+      const world = findWorld(pulse.landId);
+      if (!world) continue;
+      const idx = stackCounter.get(pulse.landId) ?? 0;
+      stackCounter.set(pulse.landId, idx + 1);
+
+      const vfx = createTokenPulseVfx(world, pulse, idx);
+      refs.vfxGroup.add(vfx.group);
+      refs.activeVfx.push(vfx);
+
+      if (pulse.delta > 0) {
+        refs.landPopAnimations.set(pulse.landId, { elapsed: 0, duration: 0.72 });
+      }
+    }
+
+    // 이동 궤적 아치 스폰
+    for (const trail of vfxBurst.trails) {
+      const fromW = findWorld(trail.fromLandId);
+      const toW = findWorld(trail.toLandId);
+      if (!fromW || !toW) continue;
+      const vfx = createMoveTrailVfx(fromW, toW, trail);
+      refs.vfxGroup.add(vfx.group);
+      refs.activeVfx.push(vfx);
+    }
+
+    // 정령 빠른/느린 고유 시전 이펙트 스폰
+    if (vfxBurst.spiritCast) {
+      const cast = vfxBurst.spiritCast;
+      const originW = cast.originLandId ? findWorld(cast.originLandId) ?? undefined : undefined;
+      cast.targetLandIds.forEach((tid, idx) => {
+        const targetW = findWorld(tid);
+        if (!targetW) return;
+        const vfx = createSpiritPowerVfx(targetW, {
+          spiritId: cast.spiritId,
+          powerName: cast.powerName,
+          speed: cast.speed,
+          originWorldPos: idx === 0 ? originW : undefined,
+          showBadge: idx === 0,
+        });
+        refs.vfxGroup.add(vfx.group);
+        refs.activeVfx.push(vfx);
+        refs.landPopAnimations.set(tid, { elapsed: 0, duration: 0.72 });
+      });
+    }
+  }, [vfxBurst, state.lands, state.boardIds.length]);
+
   if (webglFailed) {
     return (
       <div style={{ padding: '16px', maxWidth: '1080px', margin: '64px auto 0' }}>
@@ -766,6 +892,7 @@ export const IslandBoard3D: React.FC<IslandBoard3DProps> = ({
           state={state}
           validLandIds={validLandIds}
           selectedLandId={selectedLandId}
+          vfxBurst={vfxBurst}
           onSelectLand={onSelectLand}
         />
       </div>

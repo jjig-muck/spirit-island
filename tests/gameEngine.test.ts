@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   addFear,
   applyBlightToLand,
+  cancelPendingPowerTarget,
   checkVictoryOrDefeat,
   confirmPlayedCards,
   createInitialGameState,
@@ -18,11 +19,13 @@ import {
   resolveRavagePhase,
   resolveTimePasses,
   selectGrowthOption,
+  selectPowerTargetLand,
   selectTargetSpiritForPower,
   setActiveSpirit,
   startPowerActivation,
   togglePlayCard,
 } from '../src/engine/gameEngine';
+import { extractBoardVfxBurst } from '../src/utils/boardEffects';
 import { POWER_CARDS } from '../src/data/cards';
 import { SPIRITS } from '../src/data/spirits';
 import {
@@ -357,4 +360,102 @@ test('굶주린 바다(ocean) 익사 에너지 획득 & 푸른 수풀(green) 성
   const shTargets = getValidTargetLandIds(shState, { range: 0 });
   const dahanLand = shState.lands.find((l) => l.dahan.length > 0 && getSpiritPresence(l, 'shadows') === 0)!;
   assert.ok(shTargets.includes(dahanLand.id), '그림자 특수 규칙으로 다한 구역이 타겟에 포함됨');
+});
+
+test('VFX 추출: 침략자 탐험·건설 시 구역별 말/토큰 펄스 및 배너 생성', () => {
+  const state = createInitialGameState('earth', 'A', true);
+  state.phase = 'invader_build';
+  state.buildSlot = { id: 'vfx_build', stage: 1, terrains: ['sands'], label: '1단계 · 사막' };
+  state.lands.find((l) => l.id === 7)!.explorers.push({
+    id: 'vfx_exp_seed',
+    type: 'explorer',
+    damage: 0,
+  });
+  const afterBuild = resolveBuildPhase(state);
+  const buildBurst = extractBoardVfxBurst(state, afterBuild, 1);
+
+  assert.ok(buildBurst !== null, '건설 결과 VFX가 생성되어야 함');
+  assert.equal(buildBurst.banner?.kind, 'invader');
+  assert.ok(
+    buildBurst.pulses.some((p) => p.kind === 'town' && p.delta > 0),
+    '건설 시 마을 증가 펄스가 포함되어야 함'
+  );
+
+  // 탐험 실행 (탐험 카드 공개 -> 탐험가 +1)
+  const expState = { ...afterBuild, phase: 'invader_explore' as const };
+  const afterExplore = resolveExplorePhase(expState);
+  const expBurst = extractBoardVfxBurst(expState, afterExplore, 2);
+  assert.ok(expBurst !== null, '탐험 결과 VFX가 생성되어야 함');
+  assert.ok(
+    expBurst.pulses.some((p) => p.kind === 'explorer' && p.delta > 0),
+    '탐험 시 탐험가 증가 펄스가 포함되어야 함'
+  );
+});
+
+test('VFX 추출: 정령 현신 배치 및 성지 완성 강조 펄스 생성', () => {
+  let state = createInitialGameState('earth', 'A', true);
+  // 바위의 생명력 5번 구역에는 초기 현신 1개 -> 1개 추가 시 성지 완성!
+  state = selectGrowthOption(state, 'earth_g3');
+  assert.equal(state.pendingInteraction?.type, 'select_presence_land');
+
+  const afterPlace = placePresence(state, 5, 'energy');
+  const burst = extractBoardVfxBurst(state, afterPlace, 1);
+  assert.ok(burst !== null);
+  const sacredPulse = burst.pulses.find((p) => p.landId === 5 && p.kind === 'presence');
+  assert.ok(sacredPulse !== undefined);
+  assert.equal(sacredPulse.delta, 1);
+  assert.ok(sacredPulse.label.includes('성지 완성'), '현신 2개 도달 시 성지 완성 라벨 표시');
+});
+
+test('VFX 추출: 정령 빠른·느린 능력 시전 이펙트 및 취소 시 미생성 검증', () => {
+  let state = createInitialGameState('lightning', 'A', true);
+  state = selectGrowthOption(state, 'lightning_g3');
+  state = placePresence(state, 2, 'energy');
+  state = gainTurnEnergyAndProceed(state);
+  // 빠른 카드 '거주지 산산조각(lightning_shatter_homesteads)' 선택
+  state = togglePlayCard(state, 'lightning_shatter_homesteads');
+  state = confirmPlayedCards(state);
+  assert.equal(state.phase, 'fast_powers');
+
+  // 타겟 선택 진입 -> 단순 취소 시에는 VFX 미생성
+  const targetingState = startPowerActivation(state, 'card', 'lightning_shatter_homesteads');
+  assert.equal(targetingState.pendingInteraction?.type, 'select_power_target');
+  const canceledState = cancelPendingPowerTarget(targetingState);
+  assert.equal(
+    extractBoardVfxBurst(targetingState, canceledState, 1),
+    null,
+    '타겟 취소 시에는 시전 VFX가 생성되지 않아야 함'
+  );
+
+  // 실제 구역 타겟 시전 -> 번개 정령 fast VFX 생성
+  const validId = targetingState.pendingInteraction.validLandIds[0];
+  const castState = selectPowerTargetLand(targetingState, validId);
+  const castBurst = extractBoardVfxBurst(targetingState, castState, 2, {
+    type: 'power_target',
+    landId: validId,
+  });
+  assert.ok(castBurst !== null, '능력 시전 VFX가 생성되어야 함');
+  assert.equal(castBurst.spiritCast?.spiritId, 'lightning');
+  assert.equal(castBurst.spiritCast?.speed, 'fast');
+  assert.deepEqual(castBurst.spiritCast?.targetLandIds, [validId]);
+
+  // 느린 능력 targetSelf 즉시 발동 (바위의 생명력 -> 대지의 힘 나누기/자신 대상 카드 테스트)
+  let earthState = createInitialGameState('earth', 'A', true);
+  earthState = selectGrowthOption(earthState, 'earth_g3');
+  earthState = placePresence(earthState, 6, 'energy');
+  earthState = gainTurnEnergyAndProceed(earthState);
+  earthState = togglePlayCard(earthState, 'earth_draw_fruitful');
+  earthState = confirmPlayedCards(earthState);
+  earthState = finishFastPowers(earthState);
+  earthState = { ...earthState, phase: 'slow_powers' };
+  const earthCastTargets = startPowerActivation(earthState, 'card', 'earth_draw_fruitful');
+  assert.equal(earthCastTargets.pendingInteraction?.type, 'select_power_target');
+  const eTargetId = earthCastTargets.pendingInteraction.validLandIds[0];
+  const eCastDone = selectPowerTargetLand(earthCastTargets, eTargetId);
+  const slowBurst = extractBoardVfxBurst(earthCastTargets, eCastDone, 3, {
+    type: 'power_target',
+    landId: eTargetId,
+  });
+  assert.equal(slowBurst?.spiritCast?.spiritId, 'earth');
+  assert.equal(slowBurst?.spiritCast?.speed, 'slow');
 });
