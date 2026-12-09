@@ -12,6 +12,7 @@ interface TopHudBarProps {
   onOpenRulebook: () => void;
   onOpenSetup: () => void;
   onSwitchSpirit: (index: number) => void;
+  onSwitchTo3D?: () => void;
 }
 
 const MAJOR_STAGES: { label: string; phases: GamePhase[] }[] = [
@@ -40,6 +41,7 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
   onOpenRulebook,
   onOpenSetup,
   onSwitchSpirit,
+  onSwitchTo3D,
 }) => {
   const [showDetails, setShowDetails] = useState(false);
   const { koreanOverlay, toggleKoreanOverlay } = useLocalization();
@@ -80,6 +82,20 @@ export const TopHudBar: React.FC<TopHudBarProps> = ({
         </div>
 
         <div className="hud-actions">
+          {onSwitchTo3D && (
+            <button
+              onClick={onSwitchTo3D}
+              className="hud-icon-btn"
+              style={{
+                background: 'rgba(15, 118, 110, 0.35)',
+                borderColor: '#2dd4bf',
+                color: '#99f6e4',
+              }}
+              title="풀스크린 3D 디오라마 뷰로 전환"
+            >
+              🎲 <span className="hide-xs">3D 모드</span>
+            </button>
+          )}
           <button
             onClick={toggleKoreanOverlay}
             className="hud-icon-btn"

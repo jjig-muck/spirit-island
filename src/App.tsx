@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BOARDS } from './data/boards';
 import { SPIRITS } from './data/spirits';
 import { ActionBanner } from './components/ActionBanner';
+import { GameStage3D } from './components/GameStage3D';
 import { IslandBoardSvg } from './components/IslandBoardSvg';
 import { InteractionPanel } from './components/InteractionPanel';
 import { LocalizationProvider } from './components/LocalizationContext';
@@ -58,6 +59,7 @@ export function App() {
   const [setupBoard2, setSetupBoard2] = useState<BoardId>('B');
   const [setupBranchClaw, setSetupBranchClaw] = useState<boolean>(true);
   const [koreanOverlay, setKoreanOverlay] = useState<boolean>(true);
+  const [viewLayout, setViewLayout] = useState<'stage3d' | 'classic2d'>('stage3d');
   const [inSetupScreen, setInSetupScreen] = useState<boolean>(true);
 
   const [state, setState] = useState<GameState>(() =>
@@ -141,7 +143,24 @@ export function App() {
                   기본판 정령 8종 + 가지와 발톱 정령 2종, 섬 보드 A~D, 카드·정령 보드 한글판 이미지까지 완비했습니다.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {!isMobileViewport && (
+                  <button
+                    onClick={() =>
+                      setViewLayout((v) => (v === 'stage3d' ? 'classic2d' : 'stage3d'))
+                    }
+                    className="hud-icon-btn"
+                    style={{
+                      background:
+                        viewLayout === 'stage3d'
+                          ? 'rgba(15, 118, 110, 0.38)'
+                          : undefined,
+                      borderColor: viewLayout === 'stage3d' ? '#2dd4bf' : undefined,
+                    }}
+                  >
+                    {viewLayout === 'stage3d' ? '🎲 3D 디오라마 모드' : '📋 클래식 2D 모드'}
+                  </button>
+                )}
                 <button
                   onClick={() => setKoreanOverlay((v) => !v)}
                   className="hud-icon-btn"
@@ -481,6 +500,85 @@ export function App() {
     return sum;
   }, 0);
 
+  // 데스크톱 + 3D 디오라마 모드일 때 풀스크린 3D 스테이지 렌더링
+  if (!isMobileViewport && viewLayout === 'stage3d') {
+    return (
+      <LocalizationProvider
+        koreanOverlay={koreanOverlay}
+        onToggle={() => setKoreanOverlay((v) => !v)}
+      >
+        <GameStage3D
+          state={state}
+          validLandIds={validLandIds}
+          selectedLandId={selectedLandId}
+          canUndo={history.length > 0}
+          selectedTrack={presenceTrackChoice}
+          onLandClick={handleLandClick}
+          onUndo={handleUndo}
+          onOpenRulebook={() => setShowRulebook(true)}
+          onOpenSetup={() => setInSetupScreen(true)}
+          onSwitchToClassic2D={() => setViewLayout('classic2d')}
+          onSwitchSpirit={(idx) => commitState((s) => setActiveSpirit(s, idx))}
+          onSelectGrowth={(gid) => commitState((s) => selectGrowthOption(s, gid))}
+          onGainEnergy={() => commitState(gainTurnEnergyAndProceed)}
+          onConfirmCards={() => commitState(confirmPlayedCards)}
+          onFinishFast={() => commitState(finishFastPowers)}
+          onResolveBlighted={() => commitState(resolveBlightedIslandStep)}
+          onResolveFear={() => commitState(resolveNextFearCard)}
+          onResolveRavage={() => commitState(resolveRavagePhase)}
+          onResolveBuild={() => commitState(resolveBuildPhase)}
+          onResolveExplore={() => commitState(resolveExplorePhase)}
+          onResolveAdvance={() => commitState(resolveInvaderAdvance)}
+          onFinishSlow={() => commitState(finishSlowPowers)}
+          onResolveTimePasses={() => commitState(resolveTimePasses)}
+          onChangeTrack={setPresenceTrackChoice}
+          onPlacePresence={(landId, track) =>
+            commitState((s) => placePresence(s, landId, track))
+          }
+          onDrawDeckChoice={(deckType) =>
+            commitState((s) => drawPowerCardChoices(s, deckType))
+          }
+          onPickDraftCard={(cardId) =>
+            commitState((s) => pickDraftedPowerCard(s, cardId))
+          }
+          onForgetCard={(cardId) =>
+            commitState((s) => forgetCardForMajor(s, cardId))
+          }
+          onSelectTargetSpirit={(idx) =>
+            commitState((s) => selectTargetSpiritForPower(s, idx))
+          }
+          onCancelPowerTarget={() => commitState(cancelPendingPowerTarget)}
+          onApplyDamage={(t) => commitState((s) => applyDamageAllocation(s, t))}
+          onFinishDamage={() => commitState(finishDamageAllocation)}
+          onApplyDestroy={(t) => commitState((s) => applyDestroyChoice(s, t))}
+          onMovePushGather={(pt, adj) =>
+            commitState((s) => movePiecePushGather(s, pt, adj))
+          }
+          onFinishPushGather={() => commitState(finishPushGather)}
+          onResolveEventChoice={(cid) =>
+            commitState((s) => resolveEventChoice(s, cid))
+          }
+          onAdvanceEventStep={() => commitState(advanceEventCardStep)}
+          onTogglePlayCard={(cid) => commitState((s) => togglePlayCard(s, cid))}
+          onToggleMakeFast={(cid) => commitState((s) => toggleMakeCardFast(s, cid))}
+          onActivatePower={(st, sid, sIdx) =>
+            commitState((s) => startPowerActivation(s, st, sid, sIdx))
+          }
+          onSkipCard={(cid, sIdx) =>
+            commitState((s) => skipRemainingPowerCard(s, cid, sIdx))
+          }
+          onConvertPresenceToBeast={(lid, sIdx) =>
+            commitState((s) => convertPresenceToBeast(s, lid, sIdx))
+          }
+          onToggleGreenSacrifice={(sIdx) =>
+            commitState((s) => toggleGreenSacrifice(s, sIdx))
+          }
+        />
+        {showRulebook && <RulebookModal onClose={() => setShowRulebook(false)} />}
+      </LocalizationProvider>
+    );
+  }
+
   return (
     <LocalizationProvider
       koreanOverlay={koreanOverlay}
@@ -494,6 +592,9 @@ export function App() {
           onOpenRulebook={() => setShowRulebook(true)}
           onOpenSetup={() => setInSetupScreen(true)}
           onSwitchSpirit={(idx) => commitState((s) => setActiveSpirit(s, idx))}
+          onSwitchTo3D={
+            !isMobileViewport ? () => setViewLayout('stage3d') : undefined
+          }
         />
 
         {state.phase === 'game_over' && (

@@ -1880,3 +1880,678 @@ button:disabled {
   color: #1c140c;
   word-break: keep-all;
 }
+
+/* ================= 풀스크린 3D 디오라마 스테이지 & 정령 테마 HUD ================= */
+.stage-3d-shell {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #061219;
+  user-select: none;
+}
+
+.island-3d-viewport {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* 고대 목재·이끼 낀 청동 금속 룬 프레임 */
+.ornate-panel {
+  background: linear-gradient(165deg, rgba(14, 24, 30, 0.92) 0%, rgba(10, 17, 22, 0.94) 100%);
+  border: 1.5px solid rgba(217, 169, 78, 0.42);
+  box-shadow:
+    inset 0 0 0 1px rgba(45, 212, 191, 0.14),
+    inset 0 1px 16px rgba(0, 0, 0, 0.65),
+    0 14px 32px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(10px);
+  border-radius: 14px;
+}
+
+/* 상단 풀스크린 바 */
+.stage3d-top-bar {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(13, 23, 29, 0.92), rgba(8, 15, 20, 0.88));
+  border: 1px solid rgba(217, 169, 78, 0.38);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+.stage3d-top-left,
+.stage3d-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stage3d-turn-badge {
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: 14px;
+  color: #fde047;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(217, 169, 78, 0.14);
+  border: 1px solid rgba(217, 169, 78, 0.35);
+}
+
+/* 좌측 정령 패널 */
+.stage3d-left-panel {
+  position: absolute;
+  top: 64px;
+  left: 12px;
+  width: 248px;
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+  z-index: 20;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stage3d-spirit-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.stage3d-spirit-tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stage3d-spirit-tab.active {
+  background: rgba(20, 184, 166, 0.18);
+  color: #f8fafc;
+}
+
+.stage3d-spirit-tab img {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.stage3d-spirit-tab span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage3d-portrait-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.stage3d-portrait-frame {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  border: 2px solid #f59e0b;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.stage3d-portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.stage3d-spirit-name {
+  font-family: var(--font-card-title);
+  font-weight: 900;
+  font-size: 13.5px;
+  color: #fef08a;
+  line-height: 1.2;
+}
+
+.stage3d-stat-badges {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.stat-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.stat-badge.gold {
+  background: rgba(234, 179, 8, 0.18);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+.stat-badge.sky {
+  background: rgba(14, 165, 233, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+
+.stage3d-elements-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.stage3d-el-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.stage3d-el-cell.has-val {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+.stage3d-el-cell img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.stage3d-innate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stage3d-innate-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(30, 41, 59, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.stage3d-innate-row img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.stage3d-innate-name {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #e9d5ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage3d-innate-sub {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.stage3d-open-board-btn {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 169, 78, 0.45);
+  background: rgba(217, 169, 78, 0.14);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* 우측 상단 공포·역병 원형 아스트롤라베 위젯 */
+.stage3d-right-top {
+  position: absolute;
+  top: 64px;
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.astrolabe-widget {
+  width: 162px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.astrolabe-title {
+  font-family: var(--font-card-title);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #d9a94e;
+}
+
+.astrolabe-rings {
+  position: relative;
+  width: 102px;
+  height: 102px;
+}
+
+.astrolabe-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ring-spin-slow {
+  transform-origin: 55px 55px;
+  animation: spinSlow 28s linear infinite;
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.astrolabe-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.astrolabe-center img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.astrolabe-center strong {
+  font-size: 13px;
+  color: #f3e8ff;
+  line-height: 1.1;
+}
+
+.astrolabe-center span {
+  font-size: 10.5px;
+  color: #c084fc;
+  font-weight: 700;
+}
+
+.astrolabe-stats-row {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  justify-content: center;
+}
+
+.astro-chip {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.astro-chip.fear {
+  background: rgba(126, 34, 206, 0.32);
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  color: #e9d5ff;
+}
+
+.astro-chip.safe {
+  background: rgba(21, 128, 61, 0.3);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  color: #bbf7d0;
+}
+
+.astro-chip.danger {
+  background: rgba(185, 28, 28, 0.45);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.stage3d-blight-popover {
+  width: 268px;
+  padding: 10px;
+}
+
+/* 중앙 상단 플로팅 컨텍스트 */
+.stage3d-center-overlay {
+  position: absolute;
+  top: 62px;
+  left: 274px;
+  right: 188px;
+  z-index: 18;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 300px);
+  overflow-y: auto;
+}
+
+.stage3d-phase-banner {
+  align-self: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(11, 20, 27, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  font-size: 12.5px;
+  color: #e2e8f0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+/* 우측 하단 원형 액션 버튼 & 컨트롤 */
+.stage3d-right-bottom {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 310px;
+}
+
+.stage3d-toast-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.stage3d-toast {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(10, 19, 25, 0.86);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  font-size: 11px;
+  color: #e2e8f0;
+  backdrop-filter: blur(6px);
+  text-align: right;
+  max-width: 280px;
+}
+
+.stage3d-toast.tone-good { border-color: rgba(74, 222, 128, 0.45); color: #bbf7d0; }
+.stage3d-toast.tone-danger { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+.stage3d-toast.tone-warn { border-color: rgba(251, 146, 60, 0.5); color: #fed7aa; }
+
+.stage3d-land-readout {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(10, 19, 25, 0.88);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  font-size: 11.5px;
+  color: #f8fafc;
+}
+
+.stage3d-orb-controls-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.stage3d-aux-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-end;
+}
+
+.aux-round-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 169, 78, 0.42);
+  background: rgba(14, 24, 31, 0.9);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.aux-round-btn.active {
+  background: rgba(2, 132, 199, 0.45);
+  border-color: #38bdf8;
+}
+
+.orb-action-btn {
+  width: 98px;
+  height: 98px;
+  border-radius: 999px;
+  border: 2.5px solid rgba(255, 255, 255, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #ffffff;
+  box-shadow:
+    inset 0 2px 12px rgba(255, 255, 255, 0.25),
+    0 0 22px rgba(56, 189, 248, 0.45),
+    0 10px 24px rgba(0, 0, 0, 0.7);
+  transition: transform 0.16s ease, filter 0.16s ease;
+}
+
+.orb-action-btn:hover {
+  transform: scale(1.06);
+  filter: brightness(1.1);
+}
+
+.orb-emoji { font-size: 20px; line-height: 1; }
+.orb-main { font-size: 12.5px; font-weight: 900; line-height: 1.1; }
+.orb-sub { font-size: 10px; opacity: 0.9; font-weight: 700; }
+
+.orb-amber { background: radial-gradient(circle at 35% 30%, #f59e0b, #92400e); border-color: #fde68a; }
+.orb-sky { background: radial-gradient(circle at 35% 30%, #0ea5e9, #0c4a6e); border-color: #7dd3fc; }
+.orb-orange { background: radial-gradient(circle at 35% 30%, #f97316, #9a3412); border-color: #fed7aa; }
+.orb-red { background: radial-gradient(circle at 35% 30%, #ef4444, #7f1d1d); border-color: #fecaca; }
+.orb-purple { background: radial-gradient(circle at 35% 30%, #a855f7, #581c87); border-color: #e9d5ff; }
+.orb-teal { background: radial-gradient(circle at 35% 30%, #14b8a6, #115e59); border-color: #99f6e4; }
+.orb-green { background: radial-gradient(circle at 35% 30%, #22c55e, #14532d); border-color: #bbf7d0; }
+
+.orb-waiting-pill {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(14, 24, 31, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stage3d-log-popover {
+  position: absolute;
+  bottom: 112px;
+  right: 0;
+  width: 340px;
+  padding: 10px;
+}
+
+/* ================= 하단 부채꼴 한글판 손패 독 ================= */
+.fan-hand-dock {
+  position: absolute;
+  left: 268px;
+  right: 310px;
+  bottom: 16px;
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.fan-innate-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.fan-innate-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #c084fc;
+  background: rgba(88, 28, 135, 0.88);
+  color: #f3e8ff;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.fan-innate-pill img {
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+
+.fan-cards-arc {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  pointer-events: none;
+}
+
+.fan-card-slot {
+  position: relative;
+  width: 146px;
+  margin-left: -20px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(217, 169, 78, 0.48);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.72);
+  transform-origin: bottom center;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+  cursor: pointer;
+  pointer-events: auto;
+  overflow: visible;
+  background: #16100b;
+}
+
+.fan-card-slot .card-zoom-btn {
+  top: auto;
+  bottom: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  min-height: 22px !important;
+  font-size: 11px;
+  z-index: 7;
+}
+
+.fan-card-slot:first-child {
+  margin-left: 0;
+}
+
+.fan-card-slot .real-card-full-frame {
+  border-radius: 8px;
+}
+
+.fan-card-slot.is-played {
+  border-color: #2dd4bf;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.52), 0 10px 24px rgba(0, 0, 0, 0.75);
+}
+
+.fan-card-slot.is-runnable.speed-fast {
+  border-color: #38bdf8;
+  box-shadow: 0 0 20px rgba(56, 189, 248, 0.58);
+}
+
+.fan-card-slot.is-runnable.speed-slow {
+  border-color: #fb923c;
+  box-shadow: 0 0 20px rgba(251, 146, 60, 0.58);
+}
+
+.fan-card-slot.is-hovered {
+  border-color: #fde047;
+  box-shadow: 0 0 26px rgba(250, 204, 21, 0.65), 0 18px 34px rgba(0, 0, 0, 0.85);
+}
+
+.fan-card-slot.is-dimmed {
+  filter: brightness(0.62) saturate(0.75);
+}
+
+.fan-card-slot.is-dimmed.is-hovered {
+  filter: brightness(0.95);
+}
+
+.fan-status-badge {
+  position: absolute;
+  left: 5px;
+  bottom: 5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #fff;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.fan-status-badge.played { background: rgba(13, 148, 136, 0.92); }
+.fan-status-badge.run { background: rgba(217, 119, 6, 0.94); }
+.fan-status-badge.dim { background: rgba(51, 65, 85, 0.92); }
+
+.fan-hover-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  z-index: 65;
+}
+
+.fan-mini-btn {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.95);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+}
+
+.fan-mini-btn.primary { background: #0284c7; border-color: #7dd3fc; }
+.fan-mini-btn.amber { background: #ca8a04; border-color: #fde047; }
