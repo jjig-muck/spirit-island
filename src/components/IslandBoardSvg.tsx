@@ -198,6 +198,7 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
             'radial-gradient(circle at 35% 45%, #164e63 0%, #0c354b 55%, #071e2b 100%)',
           boxShadow: 'inset 0 0 50px rgba(0,0,0,0.6)',
           display: 'block',
+          overflow: 'hidden',
         }}
       >
         {/* Layer 1: 실물 섬 보드 PNG 타일 */}
@@ -322,157 +323,172 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
                   strokeDasharray={ringDash}
                 />
 
-                {/* 구역 이름표 + 약탈/건설/차단 배지 */}
-                <foreignObject
-                  x="-115"
-                  y="-76"
-                  width="230"
-                  height="42"
-                  style={{ pointerEvents: 'none' }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      gap: '4px',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                        padding: '3px 10px',
-                        borderRadius: '999px',
-                        fontSize: '18px',
-                        fontWeight: 800,
-                        background: 'rgba(15, 23, 42, 0.88)',
-                        color: '#f8fafc',
-                        border: land.isCoastal
-                          ? '2px solid #38bdf8'
-                          : '1.5px solid rgba(255,255,255,0.3)',
-                        boxShadow: '0 2px 6px rgba(0,0,0,0.55)',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {land.shortLabel}·{meta.short}
-                      {land.isCoastal ? '🌊' : ''}
-                    </span>
-                    {willRavage && (
-                      <span
-                        style={{
-                          padding: '3px 7px',
-                          borderRadius: '7px',
-                          fontSize: '15px',
-                          fontWeight: 800,
-                          background: '#dc2626',
-                          color: '#fff',
-                          boxShadow: '0 2px 5px rgba(0,0,0,0.5)',
-                        }}
-                      >
-                        🔥약탈
-                      </span>
-                    )}
-                    {willBuild && (
-                      <span
-                        style={{
-                          padding: '3px 7px',
-                          borderRadius: '7px',
-                          fontSize: '15px',
-                          fontWeight: 800,
-                          background: '#ea580c',
-                          color: '#fff',
-                          boxShadow: '0 2px 5px rgba(0,0,0,0.5)',
-                        }}
-                      >
-                        🔨건설
-                      </span>
-                    )}
-                    {land.skipInvaderActions && (
-                      <span
-                        style={{
-                          padding: '3px 7px',
-                          borderRadius: '7px',
-                          fontSize: '15px',
-                          fontWeight: 800,
-                          background: '#0284c7',
-                          color: '#fff',
-                        }}
-                      >
-                        🚫차단
-                      </span>
-                    )}
-                  </div>
-                </foreignObject>
+                {/* 구역 이름표 + 약탈/건설/차단 배지 (iOS Safari 호환 순수 SVG 렌더링) */}
+                {(() => {
+                  const landLabel = `${land.shortLabel}·${meta.short}${land.isCoastal ? '🌊' : ''}`;
+                  const labelW = Math.max(82, landLabel.length * 14 + 26);
+                  const statusBadges: { text: string; bg: string }[] = [];
+                  if (willRavage) statusBadges.push({ text: '🔥약탈', bg: '#dc2626' });
+                  if (willBuild) statusBadges.push({ text: '🔨건설', bg: '#ea580c' });
+                  if (land.skipInvaderActions) {
+                    statusBadges.push({ text: '🚫차단', bg: '#0284c7' });
+                  }
 
-                {/* 공식 말·토큰 아이콘 클러스터 */}
-                <foreignObject
-                  x="-118"
-                  y="-30"
-                  width="236"
-                  height="112"
-                  style={{ pointerEvents: 'none' }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      justifyContent: 'center',
-                      alignItems: 'center',
-                      gap: '5px',
-                    }}
-                  >
-                    {tokens.map((t, idx) => (
-                      <span
-                        key={idx}
-                        title={t.title}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px',
-                          padding: '3px 8px',
-                          borderRadius: '999px',
-                          fontSize: '18px',
-                          fontWeight: 800,
-                          backgroundColor: t.bg,
-                          color: '#fff',
-                          boxShadow: '0 3px 8px rgba(0,0,0,0.65)',
-                          border: t.sacred
-                            ? '2px solid #facc15'
-                            : '1.5px solid rgba(255,255,255,0.35)',
-                        }}
+                  const badgeW = 66;
+                  const gap = 5;
+                  const totalW =
+                    labelW +
+                    (statusBadges.length > 0
+                      ? statusBadges.length * (badgeW + gap)
+                      : 0);
+                  let curX = -totalW / 2;
+
+                  return (
+                    <g style={{ pointerEvents: 'none' }}>
+                      <rect
+                        x={curX}
+                        y={-72}
+                        width={labelW}
+                        height={32}
+                        rx={16}
+                        fill="rgba(15, 23, 42, 0.9)"
+                        stroke={land.isCoastal ? '#38bdf8' : 'rgba(255,255,255,0.34)'}
+                        strokeWidth={land.isCoastal ? 2 : 1.5}
+                      />
+                      <text
+                        x={curX + labelW / 2}
+                        y={-55.5}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        fill="#f8fafc"
+                        fontSize="17"
+                        fontWeight="800"
                       >
-                        {t.img ? (
-                          <span style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
-                            <img
-                              src={t.img}
-                              alt=""
-                              style={{ width: '24px', height: '24px', objectFit: 'contain' }}
+                        {landLabel}
+                      </text>
+                      {statusBadges.map((b, bIdx) => {
+                        curX += (bIdx === 0 ? labelW : badgeW) + gap;
+                        return (
+                          <g key={`sb-${bIdx}`}>
+                            <rect
+                              x={curX}
+                              y={-70}
+                              width={badgeW}
+                              height={28}
+                              rx={8}
+                              fill={b.bg}
                             />
-                            {t.sacred && (
-                              <img
-                                src="./assets/icons/sacred_site.png"
-                                alt="성지"
-                                style={{
-                                  width: '14px',
-                                  height: '14px',
-                                  position: 'absolute',
-                                  right: '-4px',
-                                  bottom: '-3px',
-                                }}
-                              />
-                            )}
-                          </span>
-                        ) : (
-                          <span>{t.emoji}</span>
-                        )}
-                        <span>{t.count}</span>
-                      </span>
-                    ))}
-                  </div>
-                </foreignObject>
+                            <text
+                              x={curX + badgeW / 2}
+                              y={-55.5}
+                              textAnchor="middle"
+                              dominantBaseline="central"
+                              fill="#ffffff"
+                              fontSize="14.5"
+                              fontWeight="800"
+                            >
+                              {b.text}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </g>
+                  );
+                })()}
+
+                {/* 공식 말·토큰 아이콘 클러스터 (iOS Safari 호환 순수 SVG 렌더링) */}
+                {(() => {
+                  const maxPerRow = 3;
+                  const gapX = 6;
+                  const pillH = 32;
+                  const rows: typeof tokens[] = [];
+                  for (let i = 0; i < tokens.length; i += maxPerRow) {
+                    rows.push(tokens.slice(i, i + maxPerRow));
+                  }
+
+                  return (
+                    <g style={{ pointerEvents: 'none' }}>
+                      {rows.map((row, rowIdx) => {
+                        const rowWidths = row.map((t) => (t.count >= 10 ? 68 : 62));
+                        const totalRowW =
+                          rowWidths.reduce((acc, w) => acc + w, 0) +
+                          Math.max(0, row.length - 1) * gapX;
+                        let px = -totalRowW / 2;
+                        const py = -28 + rowIdx * 38;
+
+                        return (
+                          <g key={`trow-${rowIdx}`}>
+                            {row.map((t, idx) => {
+                              const pillW = rowWidths[idx];
+                              const xPos = px;
+                              px += pillW + gapX;
+                              return (
+                                <g key={`tok-${rowIdx}-${idx}`}>
+                                  <title>{t.title}</title>
+                                  <rect
+                                    x={xPos}
+                                    y={py}
+                                    width={pillW}
+                                    height={pillH}
+                                    rx={16}
+                                    fill={t.bg}
+                                    stroke={
+                                      t.sacred ? '#facc15' : 'rgba(255,255,255,0.42)'
+                                    }
+                                    strokeWidth={t.sacred ? 2.5 : 1.5}
+                                  />
+                                  {t.img ? (
+                                    <>
+                                      <image
+                                        href={t.img}
+                                        x={xPos + 8}
+                                        y={py + 4}
+                                        width="24"
+                                        height="24"
+                                        preserveAspectRatio="xMidYMid meet"
+                                      />
+                                      {t.sacred && (
+                                        <image
+                                          href="./assets/icons/sacred_site.png"
+                                          x={xPos + 20}
+                                          y={py + 15}
+                                          width="14"
+                                          height="14"
+                                          preserveAspectRatio="xMidYMid meet"
+                                        />
+                                      )}
+                                    </>
+                                  ) : (
+                                    <text
+                                      x={xPos + 20}
+                                      y={py + 17}
+                                      textAnchor="middle"
+                                      dominantBaseline="central"
+                                      fontSize="17"
+                                    >
+                                      {t.emoji}
+                                    </text>
+                                  )}
+                                  <text
+                                    x={xPos + pillW - 15}
+                                    y={py + 17}
+                                    textAnchor="middle"
+                                    dominantBaseline="central"
+                                    fill="#ffffff"
+                                    fontSize="17"
+                                    fontWeight="800"
+                                  >
+                                    {t.count}
+                                  </text>
+                                </g>
+                              );
+                            })}
+                          </g>
+                        );
+                      })}
+                    </g>
+                  );
+                })()}
               </g>
             );
           })}
