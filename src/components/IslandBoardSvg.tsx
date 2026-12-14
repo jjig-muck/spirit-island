@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { BOARDS, TERRAIN_META } from '../data/boards';
+import { BOARDS, OCEAN_CENTER, TERRAIN_META } from '../data/boards';
 import { SPIRITS } from '../data/spirits';
 import {
   formatLandRef,
   getEffectiveDefend,
   getSpiritPresence,
+  isMapTargetingInteraction,
   isSacredSite,
   matchesInvaderCard,
 } from '../engine/helpers';
@@ -57,10 +58,9 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
   const isTwoBoards = state.boardIds.length > 1;
   const focusLandId = hoveredLandId ?? selectedLandId;
   const focusLand = state.lands.find((l) => l.id === focusLandId) ?? null;
+  const oceanSpirit = state.spirits.find((sp) => sp.id === 'ocean');
 
-  const isTargetingMode =
-    state.pendingInteraction?.type === 'select_power_target' ||
-    state.pendingInteraction?.type === 'select_presence_land';
+  const isTargetingMode = isMapTargetingInteraction(state.pendingInteraction);
 
   // 뷰포트 좌표 계산 (1보드 또는 확대/전체)
   const vp = !isTwoBoards || boardView === 'left'
@@ -401,8 +401,53 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
           )}
         </svg>
 
-        {/* Layer 3: 구역 클릭 히트 영역 + 이름표 + 말·토큰 배지 (표준 HTML 오버레이) */}
+        {/* Layer 3: 구역 클릭 히트 영역 + 이름표 + 말·토큰 배지 + 바다(Ocean) 공간 */}
         <div className="island-lands-overlay">
+          {oceanSpirit &&
+            state.boardIds.map((bid, bIdx) => {
+              const oceanId = bIdx === 1 ? -2 : -1;
+              const center = bIdx === 1 ? OCEAN_CENTER.right : OCEAN_CENTER.single;
+              const leftPct = toPctX(center.x);
+              const topPct = toPctY(center.y);
+              if (leftPct < -8 || leftPct > 108) return null;
+              const presCnt = oceanSpirit.oceanPresenceByBoard?.[bid] ?? 0;
+              const isValidOcean = validLandIds.includes(oceanId);
+              const pool = oceanSpirit.drownHealthPool ?? 0;
+              return (
+                <button
+                  key={`ocean_${bid}`}
+                  type="button"
+                  data-land-id={oceanId}
+                  aria-label={`보드 ${bid} 바다 구역`}
+                  aria-disabled={isTargetingMode && !isValidOcean}
+                  onClick={() => {
+                    if (!isTargetingMode || isValidOcean) {
+                      onSelectLand(oceanId);
+                    }
+                  }}
+                  className={`island-ocean-node ${
+                    isTargetingMode
+                      ? isValidOcean
+                        ? 'is-valid-target cand'
+                        : 'is-dimmed-target'
+                      : ''
+                  }`}
+                  style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                >
+                  <span className="ocean-badge-title">🌊 바다 ({bid})</span>
+                  <div className="ocean-badge-meta">
+                    <span className={`land-token-pill ${presCnt >= 2 ? 'sacred' : ''}`} style={{ backgroundColor: 'rgba(15, 23, 42, 0.92)' }}>
+                      <img src={SPIRITS.ocean.diskImage} alt="" className="board-token-icon" />
+                      <span className="land-token-count">{presCnt}</span>
+                    </span>
+                    {bIdx === 0 && pool > 0 && (
+                      <span className="ocean-pool-chip">💧{pool}/{state.spirits.length}</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+
           {state.lands.map((land) => {
             const leftPct = toPctX(land.center.x);
             const topPct = toPctY(land.center.y);
@@ -425,6 +470,7 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
               <button
                 key={`land_${land.id}`}
                 type="button"
+                data-land-id={land.id}
                 aria-label={`${formatLandRef(land)} ${meta.label}`}
                 aria-disabled={isTargetingMode && !isValid}
                 onClick={() => {
@@ -437,7 +483,7 @@ export const IslandBoardSvg: React.FC<IslandBoardSvgProps> = ({
                 className={`island-land-node ${
                   isTargetingMode
                     ? isValid
-                      ? 'is-valid-target'
+                      ? 'is-valid-target cand'
                       : 'is-dimmed-target'
                     : isSelected
                       ? 'is-selected'

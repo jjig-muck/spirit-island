@@ -201,8 +201,8 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'fast',
     elements: ['sun', 'water', 'plant'],
     targetCondition: { range: -1, targetSelf: true },
-    description: '에너지 +2를 얻습니다(1인 플레이 기준 간소화 적용).',
-    effects: [{ type: 'gainEnergy', amount: 2 }],
+    description: '자신에게 쓰면 에너지 +1. 다른 정령에게 쓰면 그 정령이 이번 턴 낸 카드 1장당 에너지 +1을 얻습니다.',
+    effects: [{ type: 'gainEnergyPerPlayedCard', soloAmount: 1 }],
   },
 
   // ================= 사나운 송곳니가 덤불에 숨어 고유 카드 (가지와 발톱) =================
@@ -317,12 +317,11 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'slow',
     elements: ['moon', 'air', 'animal'],
     targetCondition: { range: 1 },
-    description: '다한 최대 4명을 모읍니다. 침략자가 있고 다한이 더 많다면 공포 +3을 얻습니다.',
+    description: '다한 최대 4명을 모읍니다. 침략자가 있고 다한이 침략자보다 많다면 공포 +3을 얻습니다.',
     effects: [
       { type: 'gather', allowedTypes: ['dahan'], maxCount: 4 },
       {
-        type: 'conditionalIfDahanAtLeast',
-        minDahan: 2,
+        type: 'conditionalIfDahanOutnumbersInvaders',
         thenEffects: [{ type: 'fear', amount: 3 }],
       },
     ],
@@ -398,8 +397,15 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'slow',
     elements: ['water', 'plant'],
     targetCondition: { range: 1, requiresSacredSiteOrigin: true },
-    description: '마을/도시 1개에 피해 1(산악·사막이면 구역 내 모든 침략자에게 각각 피해 1)을 줍니다.',
-    effects: [{ type: 'damageAll', amount: 1 }],
+    description: '피해 1. 대상 구역이 산악 또는 사막이라면 대신 그 구역의 모든 침략자에게 각각 피해 1을 줍니다.',
+    effects: [
+      {
+        type: 'conditionalIfTerrain',
+        terrains: ['mountain', 'sands'],
+        thenEffects: [{ type: 'damageAll', amount: 1 }],
+        elseEffects: [{ type: 'damage', amount: 1 }],
+      },
+    ],
   },
 
   // ================= 천둥의 대변자 고유 카드 =================
@@ -413,10 +419,10 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'slow',
     elements: ['sun', 'fire', 'air'],
     targetCondition: { range: 0, requiredTargetHas: ['dahan'] },
-    description: '공포 +1. 대상 구역의 다한 1명마다 현신 수에 비례한 강력한 피해(다한당 피해 2)를 줍니다.',
+    description: '공포 +1. 대상 구역의 다한 수 × 내 현신 수만큼 피해를 줍니다!',
     effects: [
       { type: 'fear', amount: 1 },
-      { type: 'damagePerDahan', amountPerDahan: 2 },
+      { type: 'damagePerDahanTimesPresence' },
     ],
   },
   thunderspeaker_sudden_ambush: {
@@ -432,7 +438,7 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     description: '다한 1명을 모을 수 있습니다. 대상 구역의 다한 1명당 탐험가 1명을 파괴합니다.',
     effects: [
       { type: 'gather', allowedTypes: ['dahan'], maxCount: 1 },
-      { type: 'destroy', target: 'explorer', count: 2 },
+      { type: 'destroyPerDahan', target: 'explorer' },
     ],
   },
   thunderspeaker_voice_thunder: {
@@ -649,11 +655,11 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'fast',
     elements: ['sun', 'earth', 'plant'],
     targetCondition: { range: 1, requiredTargetHas: ['noBlight'] },
-    description: '다한 2명을 밀어냅니다. 덤불(Wilds) 1개를 추가하고 구역 내 덤불당 피해 2를 줍니다!',
+    description: '다한 최대 2명을 밀어냅니다. 덤불(Wilds) 1개를 추가하고 구역 내 덤불 1개당 피해 2를 줍니다!',
     effects: [
       { type: 'push', allowedTypes: ['dahan'], maxCount: 2 },
       { type: 'addToken', token: 'wilds', count: 1 },
-      { type: 'damage', amount: 2 },
+      { type: 'damagePerWilds', amountPerWilds: 2 },
     ],
   },
   keeper_towering_wrath: {
@@ -698,7 +704,14 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     elements: ['earth', 'water', 'plant'],
     targetCondition: { range: 1, requiresSacredSiteOrigin: true },
     description: '방어 6. 대상 구역에 황폐가 있다면 대신 황폐 1개를 제거합니다(방어 없음).',
-    effects: [{ type: 'removeBlight', count: 1 }, { type: 'defend', amount: 4 }],
+    effects: [
+      {
+        type: 'conditionalIfBlight',
+        hasBlight: true,
+        thenEffects: [{ type: 'removeBlight', count: 1 }],
+        elseEffects: [{ type: 'defend', amount: 6 }],
+      },
+    ],
   },
   minor_call_isolation: {
     id: 'minor_call_isolation',
@@ -710,10 +723,23 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'fast',
     elements: ['sun', 'air', 'animal'],
     targetCondition: { range: 1 },
-    description: '탐험가 1명 밀어내기, 또는 다한 최대 2명 모으기.',
+    description: '선택: 탐험가 1명 밀어내기, 또는 다한 최대 2명 모으기.',
     effects: [
-      { type: 'push', allowedTypes: ['explorer'], maxCount: 1 },
-      { type: 'gather', allowedTypes: ['dahan'], maxCount: 2 },
+      {
+        type: 'choice',
+        options: [
+          {
+            id: 'push_exp',
+            label: '탐험가 1명 밀어내기',
+            effects: [{ type: 'push', allowedTypes: ['explorer'], maxCount: 1 }],
+          },
+          {
+            id: 'gather_dahan',
+            label: '다한 최대 2명 모으기',
+            effects: [{ type: 'gather', allowedTypes: ['dahan'], maxCount: 2 }],
+          },
+        ],
+      },
     ],
   },
   minor_delusions_danger: {
@@ -743,7 +769,14 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     elements: ['air', 'earth', 'plant'],
     targetCondition: { range: 2 },
     description: '방어 1. 대상 구역이 정글 또는 사막이라면 대신 방어 4를 얻습니다.',
-    effects: [{ type: 'defend', amount: 4 }],
+    effects: [
+      {
+        type: 'conditionalIfTerrain',
+        terrains: ['jungle', 'sands'],
+        thenEffects: [{ type: 'defend', amount: 4 }],
+        elseEffects: [{ type: 'defend', amount: 1 }],
+      },
+    ],
   },
   minor_drought: {
     id: 'minor_drought',
@@ -981,10 +1014,23 @@ export const POWER_CARDS: Record<string, PowerCard> = {
     speed: 'slow',
     elements: ['water', 'plant'],
     targetCondition: { range: 1 },
-    description: '피해 2 또는 황폐 1개 제거(여기서는 피해 2 + 황폐 1개 제거).',
+    description: '선택: 피해 2를 주거나, 황폐 토큰 1개를 제거합니다.',
     effects: [
-      { type: 'damage', amount: 2 },
-      { type: 'removeBlight', count: 1 },
+      {
+        type: 'choice',
+        options: [
+          {
+            id: 'vg_dmg',
+            label: '피해 2 주기',
+            effects: [{ type: 'damage', amount: 2 }],
+          },
+          {
+            id: 'vg_blight',
+            label: '황폐 토큰 1개 제거',
+            effects: [{ type: 'removeBlight', count: 1 }],
+          },
+        ],
+      },
     ],
   },
 

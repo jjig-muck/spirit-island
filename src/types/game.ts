@@ -34,11 +34,33 @@ export type InvaderType = 'explorer' | 'town' | 'city';
 
 export type PieceGroupType = InvaderType | 'dahan' | TokenType;
 
-// 침략자 개체 (누적 피해 추적을 위해 개체 목록으로 관리)
+// 침략자 개체 (누적 피해 및 개별 투쟁 토큰 추적을 위해 개체 목록으로 관리)
 export interface InvaderPiece {
   id: string;
   type: InvaderType;
   damage: number; // 현재 턴 누적 피해 (시간 흐름 단계에 0으로 초기화)
+  strife?: number; // 이 침략자에게 부착된 투쟁 토큰 수
+}
+
+// 적대국 정의
+export type AdversaryId = 'none' | 'prussia' | 'sweden';
+
+export interface AdversaryLevelRule {
+  level: number;
+  difficulty: number;
+  title: string;
+  description: string;
+}
+
+export interface AdversaryDefinition {
+  id: AdversaryId;
+  name: string;
+  englishName: string;
+  flagLabel: string;
+  escalationTitle: string;
+  escalationDescription: string;
+  maxLevel: number;
+  levels: AdversaryLevelRule[];
 }
 
 export interface DahanPiece {
@@ -111,14 +133,24 @@ export interface CardTargetCondition {
   requiredTargetHas?: ('blight' | 'noBlight' | 'dahan' | 'invader' | 'beasts' | 'wilds' | 'coastal' | 'inland')[];
 }
 
+export interface EffectChoiceOption {
+  id: string;
+  label: string;
+  effects: EffectStep[];
+}
+
 export type EffectStep =
   | { type: 'fear'; amount: number }
+  | { type: 'fearPerBeast'; amountPerBeast: number } // 구역 내 야수 1개당 공포
   | { type: 'damage'; amount: number } // 총 피해량 배분 또는 직접 타격
   | { type: 'damageAll'; amount: number } // 구역 내 모든 침략자에게 각각 피해
   | { type: 'damagePerBeast'; amountPerBeast: number } // 야수 1개당 피해
   | { type: 'damagePerDahan'; amountPerDahan: number } // 다한 1명당 피해
+  | { type: 'damagePerWilds'; amountPerWilds: number } // 덤불 1개당 피해
+  | { type: 'damagePerDahanTimesPresence' } // 다한 수 × 현신 수만큼 피해 (힘과 영광의 현현 등)
   | { type: 'destroy'; target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader'; count: number }
-  | { type: 'drown'; target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader'; count: number } // 바다 정령 익사 (체력당 에너지 획득)
+  | { type: 'destroyPerDahan'; target: 'explorer' | 'town' } // 다한 1명당 지정 침략자 1체 파괴
+  | { type: 'drown'; target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader'; count: number } // 바다 정령 익사 (체력 풀 누적 후 에너지 획득)
   | { type: 'downgradeBuilding'; target: 'town' | 'city'; count: number } // 건물 강등 (도시→마을, 마을→탐험가)
   | { type: 'defend'; amount: number }
   | { type: 'defendPerDahan'; amount: number }
@@ -126,6 +158,7 @@ export type EffectStep =
   | { type: 'removeBlight'; count: number }
   | { type: 'addDahan'; count: number }
   | { type: 'gainEnergy'; amount: number }
+  | { type: 'gainEnergyPerPlayedCard'; soloAmount: number } // 자신이면 soloAmount, 타 정령이면 낸 카드 수만큼 에너지
   | { type: 'addExtraPresence'; range: number } // 능력 효과로 현신 1개 추가 배치
   | { type: 'push'; allowedTypes: PieceGroupType[]; maxCount: number }
   | { type: 'gather'; allowedTypes: PieceGroupType[]; maxCount: number }
@@ -134,9 +167,13 @@ export type EffectStep =
   | { type: 'makeSlowFast'; count: number }
   | { type: 'reclaimOne' }
   | { type: 'presenceToBeast'; count: number } // 현신 1개를 야수로 전환
+  | { type: 'choice'; options: EffectChoiceOption[] } // A 또는 B 선택 효과
   | { type: 'conditionalIfDahanAtLeast'; minDahan: number; thenEffects: EffectStep[] }
   | { type: 'conditionalIfCoastal'; thenEffects: EffectStep[] }
-  | { type: 'conditionalIfBeastPresent'; thenEffects: EffectStep[] };
+  | { type: 'conditionalIfBeastPresent'; thenEffects: EffectStep[] }
+  | { type: 'conditionalIfBlight'; hasBlight: boolean; thenEffects: EffectStep[]; elseEffects?: EffectStep[] }
+  | { type: 'conditionalIfTerrain'; terrains: TerrainType[]; thenEffects: EffectStep[]; elseEffects?: EffectStep[] }
+  | { type: 'conditionalIfDahanOutnumbersInvaders'; thenEffects: EffectStep[] };
 
 export interface PowerCard {
   id: string;
@@ -182,8 +219,11 @@ export interface GrowthAction {
     | 'reclaimOne'
     | 'gainPower'
     | 'addPresence'
+    | 'addOceanPresence' // 바다(Ocean) 구역에 현신 1개 배치
+    | 'moveOceanPresence' // 바다 <-> 해안 간 현신 1개 이동 (밀물/썰물)
     | 'gainEnergy'
     | 'extraCardPlay';
+  direction?: 'to_ocean' | 'to_coast' | 'either';
   range?: number;
   requiredTerrain?: TerrainType;
   requiredTerrains?: TerrainType[]; // 복수 지형 허용 (예: 정글 또는 습지)
@@ -200,6 +240,7 @@ export interface GrowthOption {
   id: string;
   title: string;
   description: string;
+  minEnergyCost?: number; // 선택 시 최소 필요 에너지 (금지된 야생의 수호자 등)
   actions: GrowthAction[];
 }
 
@@ -228,6 +269,7 @@ export interface SpiritDefinition {
   playsTrackCoords: { left: number; top: number }[];
   energyTrack: TrackSlot[];
   cardPlaysTrack: TrackSlot[];
+  growthPickCount?: number; // 기본 1, 금지된 야생의 수호자는 4개 중 2개 선택(2)
   growthOptions: GrowthOption[];
   uniqueCardIds: string[];
   innatePowers: InnatePower[];
@@ -252,6 +294,15 @@ export interface FearCard {
   level1: string;
   level2: string;
   level3: string;
+  getSelectableLands?: (
+    level: 1 | 2 | 3,
+    state: GameState
+  ) => { validLandIds: number[]; prompt: string } | null;
+  resolveOnLand?: (
+    level: 1 | 2 | 3,
+    landId: number,
+    state: GameState
+  ) => { nextState: GameState; summary: string };
   resolve: (level: 1 | 2 | 3, state: GameState) => { nextState: GameState; summary: string };
 }
 
@@ -261,6 +312,13 @@ export interface EventChoice {
   label: string;
   costDescription: string;
   canAfford: (state: GameState) => boolean;
+  getPendingTarget?: (
+    state: GameState
+  ) => { mode: 'land' | 'discard_card'; validLandIds?: number[]; prompt: string } | null;
+  applyWithTarget?: (
+    state: GameState,
+    targetId: number | string
+  ) => { nextState: GameState; summary: string };
   apply: (state: GameState) => { nextState: GameState; summary: string };
 }
 
@@ -313,7 +371,7 @@ export interface GameLogEntry {
   tone: 'info' | 'good' | 'warn' | 'danger' | 'rule';
 }
 
-// 현재 대기 중인 인터랙션 (구역 선택, 밀어내기/모으기, 카드 4장 중 1장 고르기, 주요 능력 잊기 등)
+// 현재 대기 중인 인터랙션 (구역 선택, 밀어내기/모으기, 카드 4장 중 1장 고르기, 주요 능력 잊기 및 원작 선택 인터랙션)
 export type PendingInteraction =
   | {
       type: 'select_presence_land';
@@ -325,6 +383,7 @@ export type PendingInteraction =
       requiresDahan?: boolean;
       requiresDahanOrInvader?: boolean;
       requiresCoastal?: boolean;
+      oceanOnly?: boolean; // 바다 구역(Board -1/-2) 전용 배치
       remainingGrowthActions: GrowthAction[];
       remainingPowerEffects?: { powerName: string; effects: EffectStep[] };
     }
@@ -384,6 +443,125 @@ export type PendingInteraction =
       type: 'resolve_event_card';
       eventCard: EventCard;
       step: 'choice' | 'token' | 'dahan';
+    }
+  | {
+      type: 'select_blight_cascade';
+      fromLandId: number;
+      validLandIds: number[];
+      depth: number;
+      resumeRavage?: {
+        queue: number[];
+        currentLandId: number;
+        dahanLostOnCurrent: number;
+        remainingCounterDmg: number;
+      };
+    }
+  | {
+      type: 'confirm_green_sacrifice';
+      actionKind: 'ravage' | 'build';
+      landId: number;
+      expectedDamage?: number;
+      remainingLandIds: number[];
+    }
+  | {
+      type: 'select_presence_destroy';
+      spiritIndex: number;
+      validLandIds: number[];
+      remainingCount: number;
+      reason: string;
+      resumeRavageQueue?: number[];
+      resumePhase?: GamePhase;
+    }
+  | {
+      type: 'resolve_add_strife';
+      powerName: string;
+      landId: number;
+      remainingCount: number;
+      remainingEffects: EffectStep[];
+    }
+  | {
+      type: 'select_nightmare_push';
+      fromLandId: number;
+      pieceType: 'explorer' | 'town';
+      validLandIds: number[];
+      powerName?: string;
+      remainingEffects?: EffectStep[];
+      resumeDamageAllocation?: {
+        powerName: string;
+        landId: number;
+        remainingDamage: number;
+        remainingEffects: EffectStep[];
+      };
+      resumeDestroyChoice?: {
+        powerName: string;
+        landId: number;
+        target: 'explorer' | 'town' | 'city' | 'townOrExplorer' | 'anyInvader';
+        remainingCount: number;
+        remainingEffects: EffectStep[];
+      };
+    }
+  | {
+      type: 'select_reclaim_one';
+      spiritIndex: number;
+      remainingGrowthActions?: GrowthAction[];
+      resumePower?: {
+        powerName: string;
+        landId: number;
+        remainingEffects: EffectStep[];
+      };
+    }
+  | {
+      type: 'select_keeper_push';
+      fromLandId: number;
+      remainingDahan: number;
+      validLandIds: number[];
+      remainingGrowthActions: GrowthAction[];
+      remainingPowerEffects?: { powerName: string; effects: EffectStep[] };
+    }
+  | {
+      type: 'select_ocean_tide';
+      direction: 'to_ocean' | 'to_coast' | 'either';
+      validLandIds: number[];
+      canMoveFromOcean: boolean;
+      remainingGrowthActions: GrowthAction[];
+    }
+  | {
+      type: 'select_fear_land';
+      fearCardId: string;
+      fearCardName: string;
+      level: 1 | 2 | 3;
+      prompt: string;
+      validLandIds: number[];
+      remainingEarnedFearCards: FearCard[];
+    }
+  | {
+      type: 'select_power_choice';
+      powerName: string;
+      landId: number;
+      options: EffectChoiceOption[];
+      remainingEffects: EffectStep[];
+    }
+  | {
+      type: 'select_blight_effect_choice';
+      blightCardName: string;
+      prompt: string;
+      options: { id: string; label: string; disabled?: boolean }[];
+    }
+  | {
+      type: 'resolve_dahan_counter';
+      landId: number;
+      remainingDamage: number;
+      remainingRavageQueue: number[];
+      dahanLostOnCurrent: number;
+    }
+  | {
+      type: 'select_event_target';
+      eventCard: EventCard;
+      step: 'choice' | 'token' | 'dahan';
+      choiceId: string;
+      mode: 'land' | 'discard_card';
+      validLandIds?: number[];
+      prompt: string;
     };
 
 export interface SpiritRuntimeState {
@@ -408,6 +586,10 @@ export interface SpiritRuntimeState {
   preventRavageBuildWithGreenSacrifice?: boolean; // 만연하는 푸른 수풀 현신 희생 자동 방어
   growthCompleted: boolean; // 이번 턴 성장 완료 여부 (투핸드 지원)
   selectedGrowthId: string | null; // 이번 턴 선택한 성장 ID
+  growthPicksRemaining?: number; // 수호자(Keeper) 등 1턴 다중 성장 남은 선택 수
+  pickedGrowthOptionIds?: string[]; // 이번 턴 이미 고른 성장 옵션 ID 목록
+  oceanPresenceByBoard?: Partial<Record<BoardId, number>>; // 바다 정령의 보드별 바다 구역 현신 수
+  drownHealthPool?: number; // 바다 정령 익사 침략자 누적 체력 (플레이어 수당 에너지 1 교환)
 }
 
 export interface GameState {
@@ -416,6 +598,9 @@ export interface GameState {
   boardId: BoardId;
   boardIds: BoardId[]; // 1보드: ['A'] 또는 ['B'], 2보드 투핸드: ['A', 'B']
   useBranchAndClaw: boolean;
+  adversaryId: AdversaryId;
+  adversaryLevel: number;
+  difficulty: number;
   lands: LandState[];
   spirits: SpiritRuntimeState[]; // 1정령(길이 1) 또는 2정령 투핸드(길이 2)
   activeSpiritIndex: number; // 현재 포커스된 정령 인덱스

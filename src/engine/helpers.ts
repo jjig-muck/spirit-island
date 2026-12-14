@@ -32,12 +32,33 @@ export function getSpiritPresence(land: LandState, spiritId: SpiritId): number {
   return land.presence;
 }
 
+// 특정 정령이 보드 전체(육지 + 바다 공간)에 보유한 총 현신 개수
+export function getSpiritTotalBoardPresence(
+  lands: LandState[],
+  spirit: SpiritRuntimeState
+): number {
+  const landSum = lands.reduce((acc, l) => acc + getSpiritPresence(l, spirit.id), 0);
+  const oceanSum = Object.values(spirit.oceanPresenceByBoard ?? {}).reduce(
+    (acc, v) => acc + (v ?? 0),
+    0
+  );
+  return landSum + oceanSum;
+}
+
 // 구역 내 전체 현신 합계(presence)를 presenceBySpirit와 동기화
 export function syncLandTotalPresence(land: LandState): void {
   land.presence = Object.values(land.presenceBySpirit).reduce(
     (acc, v) => acc + (v ?? 0),
     0
   );
+}
+
+// 구역 내 투쟁 토큰 합계를 개별 침략자 말(strife)과 동기화
+export function syncLandStrifeCount(land: LandState): void {
+  land.strife =
+    land.explorers.reduce((a, p) => a + (p.strife ?? 0), 0) +
+    land.towns.reduce((a, p) => a + (p.strife ?? 0), 0) +
+    land.cities.reduce((a, p) => a + (p.strife ?? 0), 0);
 }
 
 // 구역 표기 포맷 (1보드: '6번', 2보드: 'A6' 또는 'B2')
@@ -246,13 +267,32 @@ export function getNormalValidTargetLandIds(
     return true;
   });
 
-  if (originLands.length === 0) return [];
-
+  // 바다 정령(Ocean): 바다 구역의 현신은 해당 보드의 모든 해안 구역과 인접(사거리 1)
   const inRange = getLandsWithinRange(
     state.lands,
     originLands.map((l) => l.id),
     cond.range
   );
+
+  if (targetSpirit.id === 'ocean' && cond.range >= 1 && !cond.originTerrain) {
+    const oceanCoastalOrigins: number[] = [];
+    for (const [bid, cnt] of Object.entries(targetSpirit.oceanPresenceByBoard ?? {})) {
+      const presCnt = cnt ?? 0;
+      const qualifies = cond.requiresSacredSiteOrigin ? presCnt >= 2 : presCnt >= 1;
+      if (!qualifies) continue;
+      for (const l of state.lands) {
+        if (l.boardId === bid && l.isCoastal) {
+          oceanCoastalOrigins.push(l.id);
+        }
+      }
+    }
+    if (oceanCoastalOrigins.length > 0) {
+      const fromOcean = getLandsWithinRange(state.lands, oceanCoastalOrigins, cond.range - 1);
+      for (const id of fromOcean) inRange.add(id);
+    }
+  }
+
+  if (inRange.size === 0) return [];
 
   return state.lands
     .filter((l) => inRange.has(l.id) && matchesLandTargetFilters(l, cond))
@@ -327,4 +367,24 @@ export function matchesInvaderCard(
 ): boolean {
   if (card.isCoastal) return land.isCoastal;
   return card.terrains.includes(land.terrain);
+}
+
+// 지도 터치가 필요한 인터랙션인지 판별 (지도 인터랙션은 시트가 가리지 않도록 하단 프롬프트로 처리)
+export function isMapTargetingInteraction(interaction: GameState['pendingInteraction']): boolean {
+  if (!interaction) return false;
+  switch (interaction.type) {
+    case 'select_power_target':
+    case 'select_presence_land':
+    case 'select_blight_cascade':
+    case 'select_presence_destroy':
+    case 'select_nightmare_push':
+    case 'select_keeper_push':
+    case 'select_ocean_tide':
+    case 'select_fear_land':
+      return true;
+    case 'select_event_target':
+      return interaction.mode === 'land';
+    default:
+      return false;
+  }
 }

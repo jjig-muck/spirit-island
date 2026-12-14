@@ -492,7 +492,7 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
           {
             elements: { plant: 1, animal: 3 },
             description: '식물 1, 동물 3: 추가로 구역 내 야수 1개당 공포 +1',
-            effects: [{ type: 'fear', amount: 2 }],
+            effects: [{ type: 'fearPerBeast', amountPerBeast: 1 }],
             replacePrevious: false,
           },
         ],
@@ -1117,15 +1117,15 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
       { left: 718, top: 318 },
     ],
     summary:
-      '해안가만 활동할 수 있는 대신, 침략자를 바다로 익사(Drown)시켜 체력만큼 에너지를 흡수하는 압도적인 해안 수호자입니다.',
+      '해안가만 활동할 수 있는 대신, 침략자를 바다로 익사(Drown)시켜 체력(÷플레이어 수)만큼 에너지를 흡수하는 압도적인 해안 수호자입니다.',
     specialRules: [
       {
-        title: '밀려오는 바다 & 익사 (Ocean in Play & Drowning)',
+        title: '바다 플레이 & 익사 (Ocean in Play & Drowning)',
         description:
-          '현신은 해안 구역에만 둘 수 있습니다. 해안에서 침략자를 바다로 밀어내거나 익사시키면 즉시 파괴되고 체력(탐험가1/마을2/도시3)당 에너지 1을 얻습니다!',
+          '현신은 바다(Ocean) 또는 해안 구역에만 둘 수 있습니다(바다에 현신이 있으면 그 보드의 모든 해안이 사거리 1). 침략자를 바다로 익사시키면 체력 합계 ÷ 플레이어 수만큼 에너지를 얻습니다!',
       },
     ],
-    setupInstruction: '해안 구역(1번, 3번)에 현신 1개씩 총 2개를 배치하여 바다의 손아귀를 펼칩니다.',
+    setupInstruction: '각 보드의 바다(Ocean) 구역에 현신 1개, 1번 해안 구역에 현신 1개를 배치합니다.',
     energyTrack: [
       { value: 0 },
       { value: 0, element: 'moon' },
@@ -1146,31 +1146,36 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
     growthOptions: [
       {
         id: 'ocean_g1',
-        title: '되찾기 + 카드 1장 + 에너지 +2',
-        description: '버린 카드를 모두 손으로 되찾고, 능력 카드 1장을 획득하며, 에너지 +2를 얻습니다.',
+        title: '되찾기 + 카드 1장 + 바다 현신 1 + 해안→바다(썰물)',
+        description:
+          '버린 카드를 모두 되찾고, 능력 카드 1장을 획득하며, 바다에 현신 1개 배치 후 해안 현신 1개를 바다로 되돌립니다.',
         actions: [
           { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
           { type: 'gainPower', label: '능력 카드 1장 획득' },
-          { type: 'gainEnergy', amount: 2, label: '에너지 +2' },
+          { type: 'addOceanPresence', label: '바다에 현신 1개 배치' },
+          { type: 'moveOceanPresence', direction: 'to_ocean', label: '해안 현신 1개를 바다로 이동 (썰물)' },
         ],
       },
       {
         id: 'ocean_g2',
-        title: '해안 현신 2개 배치 + 에너지 +1',
-        description: '해안 구역에 현신 2개를 배치하고 에너지 +1을 얻습니다.',
+        title: '바다 현신 1 + 바다→해안(밀물) + 에너지 +1',
+        description:
+          '바다에 현신 1개를 배치하고, 바다의 현신 1개를 해안으로 밀어 넣으며 에너지 +1을 얻습니다.',
         actions: [
-          { type: 'addPresence', range: 1, requiresCoastal: true, label: '해안 구역에 현신 1개' },
-          { type: 'addPresence', range: 2, requiresCoastal: true, label: '해안 구역에 현신 1개 추가' },
+          { type: 'addOceanPresence', label: '바다에 현신 1개 배치' },
+          { type: 'moveOceanPresence', direction: 'to_coast', label: '바다 현신 1개를 해안으로 이동 (밀물)' },
           { type: 'gainEnergy', amount: 1, label: '에너지 +1' },
         ],
       },
       {
         id: 'ocean_g3',
-        title: '능력 카드 1장 + 해안 현신 1 (사거리 1)',
-        description: '새 능력 카드 1장을 획득하고 사거리 1 해안 구역에 현신 1개를 배치합니다.',
+        title: '능력 카드 1장 + 해안 현신 1 + 바다↔해안 이동',
+        description:
+          '새 능력 카드 1장을 획득하고 해안 구역(사거리 1)에 현신 1개 배치 후 바다↔해안 현신 1개를 이동합니다.',
         actions: [
           { type: 'gainPower', label: '능력 카드 1장 획득' },
           { type: 'addPresence', range: 1, requiresCoastal: true, label: '사거리 1 해안 구역에 현신 1개' },
+          { type: 'moveOceanPresence', direction: 'either', label: '바다 ↔ 해안 현신 1개 이동' },
         ],
       },
     ],
@@ -1296,40 +1301,46 @@ export const SPIRITS: Record<SpiritId, SpiritDefinition> = {
       { value: 4 },
       { value: 5, reclaimOne: true },
     ],
+    growthPickCount: 2,
     growthOptions: [
       {
         id: 'keeper_g1',
-        title: '되찾기 + 에너지 +1 + 능력 카드 1장',
-        description: '실물 보드 조합 ①+②: 버린 카드 모두 되찾기, 에너지 +1, 새 능력 카드 1장을 획득합니다.',
+        title: '① 되찾기 + 에너지 +1',
+        description: '4개 중 2개 선택 ①: 버린 카드를 모두 손으로 되찾고 에너지 +1을 얻습니다.',
         actions: [
           { type: 'reclaimAll', label: '버린 카드 모두 되찾기' },
           { type: 'gainEnergy', amount: 1, label: '에너지 +1' },
-          { type: 'gainPower', label: '능력 카드 1장 획득' },
         ],
       },
       {
         id: 'keeper_g2',
-        title: '현신 1(덤불/현신 사거리3) + 에너지 +1 + 카드 1장',
-        description: '실물 보드 조합 ②+③: 능력 카드 1장 획득 + 사거리 3 현신 1개 배치 + 에너지 +1.',
+        title: '② 능력 카드 1장 획득',
+        description: '4개 중 2개 선택 ②: 보조 또는 주요 능력 카드 1장을 획득합니다.',
+        actions: [{ type: 'gainPower', label: '능력 카드 1장 획득' }],
+      },
+      {
+        id: 'keeper_g3',
+        title: '③ 현신 1(사거리 3) + 에너지 +1',
+        description: '4개 중 2개 선택 ③: 사거리 3 이내 구역에 현신 1개를 배치하고 에너지 +1을 얻습니다.',
         actions: [
-          { type: 'gainPower', label: '능력 카드 1장 획득' },
           { type: 'addPresence', range: 3, label: '사거리 3 이내 현신 1개 배치' },
           { type: 'gainEnergy', amount: 1, label: '에너지 +1' },
         ],
       },
       {
-        id: 'keeper_g3',
-        title: '폭풍 성장: 현신 2개(사거리3 + 무황폐 사거리3) + 에너지 -2',
-        description: '실물 보드 조합 ③+④ (에너지 3 소모→+1 정산): 현신 2개 연속 배치! (무황폐 제한)',
+        id: 'keeper_g4',
+        title: '④ 에너지 -3 → 무황폐 현신 1(사거리 3) + 카드 1장',
+        description: '4개 중 2개 선택 ④: 에너지 3을 지불하고 황폐 없는 구역(사거리 3) 현신 1개 + 능력 카드 1장!',
+        minEnergyCost: 3,
         actions: [
-          { type: 'addPresence', range: 3, label: '사거리 3 이내 현신 1개 배치' },
+          { type: 'gainEnergy', amount: -3, label: '성장 비용 에너지 -3 지불' },
           {
             type: 'addPresence',
             range: 3,
             requiresNoBlight: true,
-            label: '황폐 없는 구역(사거리 3)에 현신 1개 추가',
+            label: '황폐 없는 구역(사거리 3)에 현신 1개 배치',
           },
-          { type: 'gainEnergy', amount: -2, label: '에너지 정산 (-3 비용 +1 수입)' },
+          { type: 'gainPower', label: '능력 카드 1장 획득' },
         ],
       },
     ],
