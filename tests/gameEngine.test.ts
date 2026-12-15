@@ -16,6 +16,7 @@ import {
   finishSlowPowers,
   forgetCardForMajor,
   gainTurnEnergyAndProceed,
+  getValidPresencePlacementLands,
   movePiecePushGather,
   pickDraftedPowerCard,
   placePresence,
@@ -167,7 +168,7 @@ test('공포 레벨 상승 및 공포 레벨 2 승리 조건 검증', () => {
 
 test('한 턴 전체 루프(정령 성장 -> 에너지 -> 카드 -> 빠른 능력 -> 침략자 -> 느린 능력 -> 시간 흐름) 정상 진행', () => {
   let state = createInitialGameState('earth', 'A', true);
-  // G3 성장 선택: 사거리 0 현신 배치 + 에너지 +2
+  // G3 성장 선택: 사거리 1 현신 배치 + 에너지 +2
   state = selectGrowthOption(state, 'earth_g3');
   assert.equal(state.pendingInteraction?.type, 'select_presence_land');
   state = placePresence(state, 6, 'energy');
@@ -599,17 +600,30 @@ test('굶주린 바다(ocean): 바다 현신 배치 · 밀물/썰물 이동 · 2
   assert.equal(oceanSp.oceanPresenceByBoard?.A, 1, '바다 정령은 초기 바다 공간 현신 1개 보유');
   assert.equal(getSpiritPresence(state.lands.find((l) => l.shortLabel === 'A1')!, 'ocean'), 1, '해안 A1 초기 현신 1개');
 
-  // 밀물(G2): 바다 현신 1 배치 -> 바다->해안 이동 인터랙션 확인
+  // G2(실물: 바다 현신 2개 배치 + 에너지 +1)
+  const eStart = state.spirits[0].energy;
   state = selectGrowthOption(state, 'ocean_g2');
   assert.equal(state.pendingInteraction?.type, 'select_presence_land');
   state = placePresence(state, -1, 'energy');
-  assert.equal(state.spirits[0].oceanPresenceByBoard?.A, 2, '바다 공간 현신 +1');
-  assert.equal(state.pendingInteraction?.type, 'select_ocean_tide');
+  assert.equal(state.pendingInteraction?.type, 'select_presence_land');
+  state = placePresence(state, -1, 'energy');
+  assert.equal(state.spirits[0].oceanPresenceByBoard?.A, 3, '바다 공간 현신 +2 (초기1+2=3)');
+  assert.equal(state.spirits[0].energy, eStart + 1, 'G2 완료 후 에너지 +1 획득');
 
-  const coastalA2Id = state.lands.find((l) => l.shortLabel === 'A2')!.id;
-  state = selectOceanTideMove(state, coastalA2Id, 'to_coast');
-  assert.equal(getSpiritPresence(state.lands.find((l) => l.id === coastalA2Id)!, 'ocean'), 1, '바다→해안 A2 이동 성공');
-  assert.equal(state.spirits[0].oceanPresenceByBoard?.A, 1);
+  // G3(실물: 카드 1장 + 해안 현신 1 + 바다->해안 밀물)
+  let g3State = createInitialGameState('ocean', 'A', false, 'earth', 'B');
+  g3State = selectGrowthOption(g3State, 'ocean_g3');
+  assert.equal(g3State.pendingInteraction?.type, 'draft_power_card');
+  g3State = drawPowerCardChoices(g3State, 'minor');
+  assert.equal(g3State.pendingInteraction?.type, 'draft_power_card');
+  g3State = pickDraftedPowerCard(g3State, g3State.pendingInteraction.offeredCards[0].id);
+  assert.equal(g3State.pendingInteraction?.type, 'select_presence_land');
+  const coastalA2Id = g3State.lands.find((l) => l.shortLabel === 'A2')!.id;
+  g3State = placePresence(g3State, coastalA2Id, 'energy');
+  assert.equal(g3State.pendingInteraction?.type, 'select_ocean_tide');
+  g3State = selectOceanTideMove(g3State, coastalA2Id, 'to_coast');
+  assert.equal(getSpiritPresence(g3State.lands.find((l) => l.id === coastalA2Id)!, 'ocean'), 2, '해안 A2 배치1 + 밀물1 = 현신 2개');
+  assert.equal(g3State.spirits[0].oceanPresenceByBoard?.A, 0);
 
   // 2인 게임 익사 공식: 탐험가(체력1) 익사 시 pool=1 -> 에너지 0, 다시 탐험가(체력1) 익사 시 pool=2 -> 에너지 +1!
   state.lands[0].explorers.push(
@@ -731,4 +745,94 @@ test('로컬 저장 직렬화(dehydrate / hydrate): 카드 함수 메서드 무�
   assert.equal(typeof restored.blightCard.onTurnBlightedEffect, 'function');
   assert.equal(typeof restored.eventDeck[0].choices[0].canAfford, 'function');
   assert.equal(typeof restored.fearDeck[0].resolve, 'function');
+});
+
+test('실물 보드판 성장 교정 검증: 바위(G2·G3) · 송곳니(4중2 PICK TWO) · 악몽(4택1) · 수호자(G3 덤불/현신)', () => {
+  // 1) 바위의 생명력: G2 = 카드 1 + 사거리 0 현신, G3 = 사거리 1 현신 + 에너지 +2
+  let earth = createInitialGameState('earth', 'A', false);
+  earth = selectGrowthOption(earth, 'earth_g2');
+  assert.equal(earth.pendingInteraction?.type, 'draft_power_card', '바위 G2는 카드 1장 획득부터 진행');
+  earth = drawPowerCardChoices(earth, 'minor');
+  assert.equal(earth.pendingInteraction?.type, 'draft_power_card');
+  earth = pickDraftedPowerCard(earth, earth.pendingInteraction.offeredCards[0].id);
+  assert.equal(earth.pendingInteraction?.type, 'select_presence_land');
+  assert.equal(earth.pendingInteraction.range, 0, '바위 G2 현신 사거리는 0');
+
+  let earth3 = createInitialGameState('earth', 'A', false);
+  earth3 = selectGrowthOption(earth3, 'earth_g3');
+  assert.equal(earth3.pendingInteraction?.type, 'select_presence_land');
+  assert.equal(earth3.pendingInteraction.range, 1, '바위 G3 현신 사거리는 1');
+
+  // 2) 사나운 송곳니: 4개 중 2개 선택 (PICK TWO), 초기 에너지 0일 때 G1(-1) 불가 -> G4(+3) 후 G1 선택 가능
+  let fangs = createInitialGameState('fangs', 'A', true);
+  assert.equal(fangs.spirits[0].growthPicksRemaining, 2);
+  const blockedFangs = selectGrowthOption(fangs, 'fangs_g1');
+  assert.equal(blockedFangs.spirits[0].pickedGrowthOptionIds?.length ?? 0, 0, '에너지 0일 때 G1(-1) 선택 불가');
+
+  fangs = selectGrowthOption(fangs, 'fangs_g4');
+  assert.equal(fangs.spirits[0].energy, 3, 'G4(+3) 선택 시 즉시 에너지 3');
+  assert.equal(fangs.spirits[0].growthPicksRemaining, 1, '첫 번째 선택 후 남은 선택 1');
+
+  const dupFangs = selectGrowthOption(fangs, 'fangs_g4');
+  assert.equal(dupFangs.spirits[0].growthPicksRemaining, 1, '같은 성장 옵션 중복 선택 불가');
+
+  fangs = selectGrowthOption(fangs, 'fangs_g1');
+  assert.equal(fangs.spirits[0].energy, 2, 'G1(-1) 비용 지불로 에너지 3 -> 2');
+  assert.equal(fangs.pendingInteraction?.type, 'draft_power_card');
+
+  // 3) 악몽을 부르는 자: 4택1 및 G4(다한/침략자 사거리 4) 조건 검증
+  let bringer = createInitialGameState('bringer', 'A', false);
+  assert.equal(SPIRITS.bringer.growthOptions.length, 4, '악몽을 부르는 자는 4개의 성장 옵션 보유');
+  bringer.lands.forEach((l) => {
+    l.dahan = [];
+    l.explorers = [];
+    l.towns = [];
+    l.cities = [];
+  });
+  bringer.lands.find((l) => l.id === 3)!.dahan.push({ id: 'br_d1', damage: 0 });
+  bringer = selectGrowthOption(bringer, 'bringer_g4');
+  assert.equal(bringer.pendingInteraction?.type, 'select_presence_land');
+  assert.deepEqual(
+    getValidPresencePlacementLands(
+      bringer,
+      bringer.pendingInteraction.range,
+      bringer.pendingInteraction.requiredTerrain,
+      bringer.pendingInteraction.requiresBeastOrTerrain,
+      bringer.pendingInteraction.requiredTerrains,
+      bringer.pendingInteraction.requiresNoBlight,
+      bringer.pendingInteraction.requiresDahan,
+      bringer.pendingInteraction.requiresDahanOrInvader,
+      bringer.pendingInteraction.requiresCoastal,
+      bringer.pendingInteraction.oceanOnly,
+      bringer.pendingInteraction.requiresWildsOrPresence
+    ),
+    [3],
+    '악몽 G4는 다한/침략자가 있는 구역만 배치 가능'
+  );
+
+  // 4) 금지된 야생의 수호자: G3(덤불 또는 내 현신 구역, 사거리 3) 조건 검증
+  let keeper = createInitialGameState('keeper', 'A', true);
+  // 초기 수호자 보드 A 8번 구역에만 현신 1개 + 덤불 1개 있음. 5번에 덤불 추가 시 8번, 5번만 허용되어야 함
+  keeper.lands.forEach((l) => {
+    if (l.id !== 8) {
+      l.wilds = 0;
+    }
+  });
+  keeper.lands.find((l) => l.id === 5)!.wilds = 1;
+  keeper = selectGrowthOption(keeper, 'keeper_g3');
+  assert.equal(keeper.pendingInteraction?.type, 'select_presence_land');
+  const kValid = getValidPresencePlacementLands(
+    keeper,
+    keeper.pendingInteraction.range,
+    keeper.pendingInteraction.requiredTerrain,
+    keeper.pendingInteraction.requiresBeastOrTerrain,
+    keeper.pendingInteraction.requiredTerrains,
+    keeper.pendingInteraction.requiresNoBlight,
+    keeper.pendingInteraction.requiresDahan,
+    keeper.pendingInteraction.requiresDahanOrInvader,
+    keeper.pendingInteraction.requiresCoastal,
+    keeper.pendingInteraction.oceanOnly,
+    keeper.pendingInteraction.requiresWildsOrPresence
+  ).sort((a, b) => a - b);
+  assert.deepEqual(kValid, [5, 8], '수호자 G3는 덤불 또는 내 현신 구역만 배치 가능');
 });

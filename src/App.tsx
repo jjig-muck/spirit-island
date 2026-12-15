@@ -682,7 +682,8 @@ export function App() {
       p.requiresDahan,
       p.requiresDahanOrInvader,
       p.requiresCoastal,
-      p.oceanOnly
+      p.oceanOnly,
+      p.requiresWildsOrPresence
     );
   } else if (
     p?.type === 'select_blight_cascade' ||

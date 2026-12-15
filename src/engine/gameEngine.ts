@@ -830,6 +830,7 @@ export function processNextGrowthAction(state: GameState): GameState {
         requiredTerrains: action.requiredTerrains,
         requiresBeastOrTerrain: action.requiresBeastOrTerrain,
         requiresNoBlight: action.requiresNoBlight,
+        requiresWildsOrPresence: action.requiresWildsOrPresence,
         requiresDahan: action.requiresDahan,
         requiresDahanOrInvader: action.requiresDahanOrInvader,
         requiresCoastal: action.requiresCoastal,
@@ -866,7 +867,8 @@ export function getValidPresencePlacementLands(
   requiresDahan?: boolean,
   requiresDahanOrInvader?: boolean,
   requiresCoastal?: boolean,
-  oceanOnly?: boolean
+  oceanOnly?: boolean,
+  requiresWildsOrPresence?: boolean
 ): number[] {
   if (oceanOnly) {
     return state.boardIds.length > 1 ? [-1, -2] : [-1];
@@ -910,6 +912,9 @@ export function getValidPresencePlacementLands(
       return false;
     }
     if (requiresNoBlight && l.blight > 0) return false;
+    if (requiresWildsOrPresence && l.wilds === 0 && getSpiritPresence(l, state.spirit.id) === 0) {
+      return false;
+    }
     if (requiresDahan && l.dahan.length === 0) return false;
     if (
       requiresDahanOrInvader &&

@@ -229,6 +229,7 @@ export interface GrowthAction {
   requiredTerrains?: TerrainType[]; // 복수 지형 허용 (예: 정글 또는 습지)
   requiresBeastOrTerrain?: TerrainType;
   requiresNoBlight?: boolean; // 황폐 없는 구역 제한 (금지된 야생의 수호자)
+  requiresWildsOrPresence?: boolean; // 덤불 또는 내 현신 구역 제한 (금지된 야생의 수호자 ③)
   requiresDahan?: boolean; // 다한이 있는 구역 제한 (천둥의 대변자)
   requiresDahanOrInvader?: boolean; // 다한 또는 침략자 구역 제한 (악몽을 부르는 자)
   requiresCoastal?: boolean; // 해안 구역 제한 (굶주린 바다의 손아귀)
@@ -380,6 +381,7 @@ export type PendingInteraction =
       requiredTerrains?: TerrainType[];
       requiresBeastOrTerrain?: TerrainType;
       requiresNoBlight?: boolean;
+      requiresWildsOrPresence?: boolean;
       requiresDahan?: boolean;
       requiresDahanOrInvader?: boolean;
       requiresCoastal?: boolean;

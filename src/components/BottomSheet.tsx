@@ -872,7 +872,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
               </h3>
               <div className="si-sheet-sub">
                 {spiritDef.growthPickCount === 2
-                  ? '수호자는 4개의 성장 옵션 중 서로 다른 2개를 차례대로 골라 실행합니다.'
+                  ? `${spiritDef.name}은(는) 4개의 성장 옵션 중 서로 다른 2개를 차례대로 골라 실행합니다.`
                   : '이번 턴 실행할 성장 옵션을 선택하세요.'}
               </div>
               <div className="si-sheet-opts">
